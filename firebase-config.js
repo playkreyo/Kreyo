@@ -1,9 +1,8 @@
-// Paste your Firebase web app config here (Firebase console > Project settings > Your apps > Web app).
 window.FIREBASE_CONFIG = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyAg3dA5ni2Pgp6DB8wgSosvq30rRXcujdk",
+  authDomain: "kreyo-test.firebaseapp.com",
+  projectId: "kreyo-test",
+  storageBucket: "kreyo-test.firebasestorage.app",
+  messagingSenderId: "682427893796",
+  appId: "1:682427893796:web:980b126ceadac141af70b1"
 };
