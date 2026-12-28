@@ -40,13 +40,13 @@
  var ready=null;
  function init(){if(ready)return ready;
   ready=(async function(){
-   var cfg=G.FIREBASE_CONFIG;if(!G.firebase||!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey))return null;
+   var cfg=G.FIREBASE_CONFIG;G.__kreyoFb=G.__kreyoFb||{};if(!G.firebase){G.__kreyoFb.why='the Firebase scripts did not load (check the internet or a blocker)';return null}if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)){G.__kreyoFb.why='firebase-config.js has no real settings (old or placeholder file)';return null}
    if(!firebase.apps.length)firebase.initializeApp(cfg);
    var au=firebase.auth();var u0=await new Promise(function(res){var un=au.onAuthStateChanged(function(u){un();res(u)})});if(!u0)await au.signInAnonymously();
    var db=firebase.firestore();
    return{db:db,uid:au.currentUser.uid,
     dbx:{doc:function(p){return wdoc(db,p)},collection:function(p){return wcol(db,p)}},
-    user:{id:async function(){return au.currentUser.uid}}}})().catch(function(e){console.error('Kreyo backend',e);return null});
+    user:{id:async function(){return au.currentUser.uid}}}})().catch(function(e){console.error('Kreyo backend',e);G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.why=String(e&&(e.code||e.message)||e);return null});
   return ready}
  G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.email=function(){try{var u=firebase.auth().currentUser;return u&&u.email?String(u.email).toLowerCase():''}catch(e){return ''}};
  G.kreyoOwnerLogin=function(){
@@ -58,7 +58,7 @@
   document.getElementById('kyox').onclick=function(){d.remove()};
   document.getElementById('kyog').onclick=async function(){
    var e=document.getElementById('kyoe');e.textContent='';
-   try{var au=firebase.auth(),pr=new firebase.auth.GoogleAuthProvider();
+   try{await init();if(!G.firebase||!firebase.apps.length)throw {code:'not connected: '+((G.__kreyoFb&&G.__kreyoFb.why)||'unknown reason')};var au=firebase.auth(),pr=new firebase.auth.GoogleAuthProvider();
     try{await au.currentUser.linkWithPopup(pr)}
     catch(x){if(x&&x.code==='auth/credential-already-in-use'&&x.credential){await au.signInWithCredential(x.credential)}else throw x}
     await au.currentUser.getIdToken(true);location.reload()}
