@@ -49,6 +49,8 @@
     user:{id:async function(){return au.currentUser.uid}}}})().catch(function(e){console.error('Kreyo backend',e);G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.why=String(e&&(e.code||e.message)||e);return null});
   return ready}
  G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.email=function(){try{var u=firebase.auth().currentUser;return u&&u.email?String(u.email).toLowerCase():''}catch(e){return ''}};
+ try{if(/(^|[#&])owner($|&)/.test(location.hash)){localStorage.setItem('kz_od','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+ G.kzOwnerDev=function(){try{return localStorage.getItem('kz_od')==='1'}catch(e){return false}};
  G.kreyoOwnerLogin=function(){
   if(document.getElementById('kyol'))return;
   var d=document.createElement('div');d.id='kyol';
@@ -61,7 +63,7 @@
    try{await init();if(!G.firebase||!firebase.apps.length)throw {code:'not connected: '+((G.__kreyoFb&&G.__kreyoFb.why)||'unknown reason')};var au=firebase.auth(),pr=new firebase.auth.GoogleAuthProvider();
     try{await au.currentUser.linkWithPopup(pr)}
     catch(x){if(x&&x.code==='auth/credential-already-in-use'&&x.credential){await au.signInWithCredential(x.credential)}else throw x}
-    await au.currentUser.getIdToken(true);location.reload()}
+    await au.currentUser.getIdToken(true);try{localStorage.setItem('kz_od','1')}catch(e){}location.reload()}
    catch(x){e.textContent='Sign-in failed: '+(x&&x.code?x.code:x)}}};
  G.claude={use:async function(k){var r=await init();if(!r)return null;return k==='db'?r.dbx:k==='user'?r.user:null}};
  G.__kreyoFb.enc=enc;G.__kreyoFb.dec=dec;
@@ -1179,7 +1181,7 @@ async function admBoot(){try{if(typeof admOpen!='function'){if(ADM_LD)return;ADM
 function admLock(){ADM=false;try{sessionStorage.removeItem('kz_adm')}catch(e){}admBody();admClose()}
 function admClose(){const d=document.getElementById('admp');if(d)d.remove()}
 function admFlat(){if(ADM_FLAT)return ADM_FLAT;const seen=new Set(),r=[];Object.keys(PK_ALL).forEach(k=>[[PK_ALL[k].e,'Very easy'],[PK_ALL[k].h,'Very hard']].forEach(([l,d])=>l.forEach(x=>{const id=k+'|'+x.q;if(!seen.has(id)){seen.add(id);r.push({q:x.q,a:x.a,d,k})}})));ADD.forEach(x=>r.unshift({q:x.q,a:x.a,d:x.d=='e'?'Very easy':'Very hard',k:x.k,add:1}));ADM_FLAT=r;return r}
-document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.brand'))return;const n=Date.now();ADM_TAPS=ADM_TAPS.filter(x=>n-x<3500);ADM_TAPS.push(n);if(ADM_TAPS.length>=7){ADM_TAPS=[];if(ADM)admBoot();else if(!isOwner()&&window.kreyoOwnerLogin)kreyoOwnerLogin();else admAsk()}},true);
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.brand'))return;const n=Date.now();ADM_TAPS=ADM_TAPS.filter(x=>n-x<3500);ADM_TAPS.push(n);if(ADM_TAPS.length>=7){ADM_TAPS=[];if(ADM)admBoot();else if(!isOwner()){if(window.kreyoOwnerLogin&&window.kzOwnerDev&&kzOwnerDev())kreyoOwnerLogin()}else admAsk()}},true);
 {const _oa=openArch;openArch=function(){if(!ADM)return;return _oa.apply(this,arguments)}}
 let ADD=[],BKDB=null,BKLOADED=false,BKST='',BKT=0;
 function cfgCache(){try{localStorage.setItem('kz_cfg',JSON.stringify({del:Array.from(DEL),add:ADD}))}catch(e){}}
