@@ -42,14 +42,29 @@
   ready=(async function(){
    var cfg=G.FIREBASE_CONFIG;if(!G.firebase||!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey))return null;
    if(!firebase.apps.length)firebase.initializeApp(cfg);
-   var au=firebase.auth();if(!au.currentUser)await au.signInAnonymously();
+   var au=firebase.auth();var u0=await new Promise(function(res){var un=au.onAuthStateChanged(function(u){un();res(u)})});if(!u0)await au.signInAnonymously();
    var db=firebase.firestore();
    return{db:db,uid:au.currentUser.uid,
     dbx:{doc:function(p){return wdoc(db,p)},collection:function(p){return wcol(db,p)}},
     user:{id:async function(){return au.currentUser.uid}}}})().catch(function(e){console.error('Kreyo backend',e);return null});
   return ready}
+ G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.email=function(){try{var u=firebase.auth().currentUser;return u&&u.email?String(u.email).toLowerCase():''}catch(e){return ''}};
+ G.kreyoOwnerLogin=function(){
+  if(document.getElementById('kyol'))return;
+  var d=document.createElement('div');d.id='kyol';
+  d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';
+  d.innerHTML='<div style="background:#14161c;color:#fff;border-radius:14px;padding:22px;max-width:300px;text-align:center"><div style="font-weight:700;font-size:18px;margin-bottom:8px">Owner sign-in</div><div style="opacity:.75;font-size:14px;margin-bottom:16px">Only the game owner can use this. Other accounts will just be refused.</div><button id="kyog" style="width:100%;padding:12px;border-radius:10px;border:0;font-weight:700;font-size:15px;margin-bottom:8px">Sign in with Google</button><button id="kyox" style="width:100%;padding:10px;border-radius:10px;border:0;background:#2a2d36;color:#fff">Cancel</button><div id="kyoe" style="color:#ff8a8a;font-size:13px;margin-top:8px"></div></div>';
+  document.body.appendChild(d);
+  document.getElementById('kyox').onclick=function(){d.remove()};
+  document.getElementById('kyog').onclick=async function(){
+   var e=document.getElementById('kyoe');e.textContent='';
+   try{var au=firebase.auth(),pr=new firebase.auth.GoogleAuthProvider();
+    try{await au.currentUser.linkWithPopup(pr)}
+    catch(x){if(x&&x.code==='auth/credential-already-in-use'&&x.credential){await au.signInWithCredential(x.credential)}else throw x}
+    await au.currentUser.getIdToken(true);location.reload()}
+   catch(x){e.textContent='Sign-in failed: '+(x&&x.code?x.code:x)}}};
  G.claude={use:async function(k){var r=await init();if(!r)return null;return k==='db'?r.dbx:k==='user'?r.user:null}};
- G.__kreyoFb={enc:enc,dec:dec};
+ G.__kreyoFb.enc=enc;G.__kreyoFb.dec=dec;
 })();
 </script>
 <meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
@@ -1155,7 +1170,7 @@ function admApplyDel(){ADM_FLAT=null;Object.keys(PK_ALL).forEach(k=>{const ad=(d
 function cyrb(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(16)}
 async function admChk(p){try{if(!(window.crypto&&crypto.subtle))return false;if(typeof isOwner!='function'||!isOwner())return false;const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode('kreyo:'+p),'PBKDF2',false,['deriveBits']),sl=new Uint8Array(ADM_SALT.match(/../g).map(x=>parseInt(x,16))),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:sl,iterations:600000},k,256),h=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');let d=0;for(let n=0;n<h.length;n++)d|=h.charCodeAt(n)^ADM_PBK.charCodeAt(n);return d===0&&h.length===ADM_PBK.length}catch(e){return false}}
 (function(){const st=document.createElement('style');st.textContent=`body:not(.adm) button[onclick*="openArch"]{display:none!important}body:not(.adm) .card:has(>button[onclick*="openArch"]:only-child){display:none!important}#admp,#admpin{position:fixed;inset:0;z-index:99999;color:#e8eaf6;font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif}#admp{background:#080a14;display:flex;flex-direction:column}#admpin{background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}#admp button,#admpin button{margin:0;padding:9px 13px;border-radius:8px;border:0;background:rgba(255,255,255,.1);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:none;width:auto;min-height:0;text-transform:none;letter-spacing:0}#admp button.pr,#admpin button.pr{background:#c6ff3d;color:#10130a}#admp button.dn{background:#5a1c28;color:#ffd5db}#admp input,#admp select,#admpin input{box-sizing:border-box;margin:0;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#12162a;color:#fff;font:15px system-ui,sans-serif;width:100%}#admp .ah{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 8px}#admp .ah b{font-size:18px;flex:1}#admp .am{font-size:12px;color:#8b90a8;padding:0 14px 8px}#admp .ac{display:flex;gap:8px;padding:0 14px 8px}#admp .ac select{width:44%}#admp .at{display:flex;gap:8px;padding:0 14px 10px}#admp .at button.on{background:#c6ff3d;color:#10130a}#admp #adml{flex:1;overflow:auto;padding:0 14px 10px;-webkit-overflow-scrolling:touch}#admp .ar{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid rgba(255,255,255,.08)}#admp .ar div.t{flex:1;min-width:0}#admp .ar b{display:block;font-size:14px;line-height:1.35;font-weight:600}#admp .ar span.a{display:block;font-size:13px;color:#8b90a8;margin-top:2px}#admp .tg{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.1);color:#c9cde6;margin:0 5px 4px 0}#admp .tg.d{background:#5a1c28;color:#ffd5db}#admp .tg.p{background:#2b3a12;color:#d9ff8a}#admp .ab{display:flex;flex-direction:column;gap:6px}#admp .af{display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 12px);border-top:1px solid rgba(255,255,255,.08)}#admp textarea{margin:0 14px 10px;height:110px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:#12162a;color:#fff;font:12px ui-monospace,monospace;padding:8px}#admpin .apc{width:min(86vw,340px);background:#12162a;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:20px}#admpin .apt{font-weight:700;font-size:17px;margin-bottom:12px}#admpin .ape{min-height:18px;color:#ff8a9b;font-size:13px;margin:8px 0}#admpin .apb{display:flex;gap:8px;justify-content:flex-end}`;document.head.appendChild(st)})();
-function admAsk(){if(document.getElementById('admpin'))return;const d=document.createElement('div');d.id='admpin';d.innerHTML=`<div class='apc'><div class='apt'>Enter PIN</div><input id='admpi' type='password' inputmode='numeric' autocomplete='off' maxlength='12' onkeydown='if(event.key=="Enter")admGo()'><div class='ape' id='admpe'></div><div class='apb'><button onclick='admNo()'>Cancel</button><button class='pr' onclick='admGo()'>Unlock</button></div></div>`;document.body.appendChild(d);setTimeout(()=>{const i=document.getElementById('admpi');if(i)i.focus()},60)}
+function admAsk(){try{if(typeof isOwner!='function'||!isOwner())return}catch(e){return}if(document.getElementById('admpin'))return;const d=document.createElement('div');d.id='admpin';d.innerHTML=`<div class='apc'><div class='apt'>Enter PIN</div><input id='admpi' type='password' inputmode='numeric' autocomplete='off' maxlength='12' onkeydown='if(event.key=="Enter")admGo()'><div class='ape' id='admpe'></div><div class='apb'><button onclick='admNo()'>Cancel</button><button class='pr' onclick='admGo()'>Unlock</button></div></div>`;document.body.appendChild(d);setTimeout(()=>{const i=document.getElementById('admpi');if(i)i.focus()},60)}
 function admNo(){const d=document.getElementById('admpin');if(d)d.remove()}
 async function admGo(){const i=document.getElementById('admpi'),e=document.getElementById('admpe');if(!i)return;if(Date.now()<ADM_LOCK){e.textContent='Too many tries. Wait a moment.';return}
  if(await admChk(i.value.trim())){ADM_BAD=0;ADM=true;try{sessionStorage.setItem('kz_adm','1')}catch(x){}admBody();admNo();admBoot()}else{ADM_BAD++;if(ADM_BAD>=5){ADM_LOCK=Date.now()+30000;ADM_BAD=0}e.textContent='Wrong PIN';i.value=''}}
@@ -1164,7 +1179,7 @@ async function admBoot(){try{if(typeof admOpen!='function'){if(ADM_LD)return;ADM
 function admLock(){ADM=false;try{sessionStorage.removeItem('kz_adm')}catch(e){}admBody();admClose()}
 function admClose(){const d=document.getElementById('admp');if(d)d.remove()}
 function admFlat(){if(ADM_FLAT)return ADM_FLAT;const seen=new Set(),r=[];Object.keys(PK_ALL).forEach(k=>[[PK_ALL[k].e,'Very easy'],[PK_ALL[k].h,'Very hard']].forEach(([l,d])=>l.forEach(x=>{const id=k+'|'+x.q;if(!seen.has(id)){seen.add(id);r.push({q:x.q,a:x.a,d,k})}})));ADD.forEach(x=>r.unshift({q:x.q,a:x.a,d:x.d=='e'?'Very easy':'Very hard',k:x.k,add:1}));ADM_FLAT=r;return r}
-document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.brand'))return;const n=Date.now();ADM_TAPS=ADM_TAPS.filter(x=>n-x<3500);ADM_TAPS.push(n);if(ADM_TAPS.length>=7){ADM_TAPS=[];if(ADM)admBoot();else admAsk()}},true);
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!t.closest('.brand'))return;const n=Date.now();ADM_TAPS=ADM_TAPS.filter(x=>n-x<3500);ADM_TAPS.push(n);if(ADM_TAPS.length>=7){ADM_TAPS=[];if(ADM)admBoot();else if(!isOwner()&&window.kreyoOwnerLogin)kreyoOwnerLogin();else admAsk()}},true);
 {const _oa=openArch;openArch=function(){if(!ADM)return;return _oa.apply(this,arguments)}}
 let ADD=[],BKDB=null,BKLOADED=false,BKST='',BKT=0;
 function cfgCache(){try{localStorage.setItem('kz_cfg',JSON.stringify({del:Array.from(DEL),add:ADD}))}catch(e){}}
@@ -1246,7 +1261,7 @@ AV2.push(
  {id:'av_robo',n:'Robo Buddy',p:700,r:'rare'},{id:'av_astro',n:'Stargazer',p:900,r:'rare'},{id:'av_pirate',n:'Deckhand',p:900,r:'rare'},{id:'av_luna',n:'Luna',p:1100,r:'rare'},{id:'av_ember',n:'Ember',p:1200,r:'rare'},{id:'av_aqua',n:'Aqua Beat',p:1300,r:'rare'},
  {id:'av_wizard',n:'Star Mage',p:2200,r:'epic'},{id:'av_raven',n:'Raven',p:3000,r:'epic'});
 /* ===== v2: owner-only admin, exclusives, customize, coin store ===== */
-const OWNER_ID='',isOwner=()=>typeof OID!='undefined'&&OID===OWNER_ID;
+const OWNER_ID='web',WEB_OWNER_EMAIL='omarnomeir21@gmail.com',isOwner=()=>!!WEB_OWNER_EMAIL&&typeof __kreyoFb!='undefined'&&__kreyoFb.email()===WEB_OWNER_EMAIL;
 {const ids=['av_kreyo','av_warden','av_oracle','av_knight','av_regent'];for(let i=AV2.length-1;i>=0;i--)if(ids.includes(AV2[i].id))AV2.splice(i,1)}
 self.EXL=[Object.assign({},EXIT,{p:0,rq:null,r:'mythic'}),{id:'av_regent',n:'Phantom Regent',p:0,r:'mythic',x:1},{id:'av_knight',n:'Obsidian Knight',p:0,r:'legendary',x:1},{id:'av_oracle',n:'The Oracle',p:0,r:'epic',x:1},{id:'av_warden',n:'Frost Warden',p:0,r:'epic',x:1}];
 Object.assign(ART,{
