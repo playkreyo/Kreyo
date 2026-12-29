@@ -721,12 +721,12 @@ function mShop(){const card=(id,ic,nm,pr,ty,sw)=>{const own=PF.own.includes(id),
  mw(`<h2>Shop</h2>${mhead()}<div class='mut sm' style='margin-bottom:8px'>Earn coins in online games only: 10 for every completed game, plus 35% of the pot to the winner in BankIt, 35% of your score (shared across your team) in Categories, or 20% of your points in Top 100. Up to 500 coins per match. Item requirements count online games only. Everything here is cosmetic and costs no real money.</div><div class='card'><h2>Avatars</h2><div class='shop'>${AVS.map(a=>card(a[0],a[1],a[2],a[3],'av')).join('')}</div></div><div class='card'><h2>Titles</h2><div class='shop'>${TIS.map(a=>card(a[0],'🏷️',a[1],a[2],'ti')).join('')}</div></div><div class='card'><h2>Colour themes</h2><div class='shop'>${THS.map(a=>card(a[0],'',a[1],a[3],'th',a[2])).join('')}</div></div>`,1)}
 function shopAct(id){const ty=id.slice(0,2),it=[...AVS,...TIS,...THS].find(x=>x[0]==id);if(!it)return;const pr=ty=='th'?it[3]:ty=='av'?it[3]:it[2];if(!PF.own.includes(id)){if(PF.coins<pr)return;PF.coins-=pr;PF.own.push(id)}PF.eq[ty]=id;pfSv();menu('shop')}
 /* online rooms */
-const rpub=()=>({code:ROOM.code,vis:ROOM.vis,hn:ROOM.hn,hid:OID,st:ROOM.st,n:ROOM.n||1,pk:ROOM.pk||'',mx:ROOM.mx||8,t:Date.now(),live:ROOM.live||null,res:ROOM.res||''});
+const rpub=()=>({code:ROOM.code,vis:ROOM.vis,hn:ROOM.hn,hid:OID,st:ROOM.st,n:ROOM.n||1,pk:ROOM.pk||'',mx:ROOM.mx||8,t:Date.now(),live:ROOM.live||null,res:ROOM.res||'',kz:ROOM.kz?1:0,kq:ROOM.kq?1:0,kzs:ROOM.kzs||null});
 const myP=()=>({n:PF.name||'Player',av:PF.eq.av,fr:PF.eq.fr||'fr_none',t:Date.now()});
 function onote(m){ONOTE=m;const e=document.getElementById('onote');if(e)e.textContent=m}
 async function mOnline(){if(ROOM)return menu('room');mw(`<h2>Online game</h2>${mhead()}<div class='card'><h2>Host a game</h2><div class='seg'><button class='${OVIS=='public'?'':'g'}' onclick='OVIS="public";menu("online")'>🌐 Public</button><button class='${OVIS=='private'?'':'g'}' onclick='OVIS="private";menu("online")'>🔒 Private</button></div><div class='mut sm'>${OVIS=='public'?'Anyone can see it in the list and join.':'Only people with the room code can join.'}</div><button class='big' style='margin-top:10px' onclick='createRoom()'>Create room</button></div><div class='card'><h2>Join with a code</h2><div class='row'><input id='jc' maxlength='5' placeholder='Room code' style='text-transform:uppercase'><button style='flex:0 0 auto' onclick='joinRoom(document.getElementById("jc").value)'>Join</button></div></div><div class='card'><h2>Public games</h2><div id='publ' class='mut'>Looking for games…</div></div><div id='onote' class='onote'>${esc(ONOTE)}</div>`,'play');ONOTE='';
  const d=await onlineInit();if(MV!='online')return;if(!d){document.getElementById('publ').textContent='Online play is not available in this view.';return}pubList();RMT=setInterval(pubList,2000)}
-async function pubList(){if(MV!='online'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='online')return;
+async function pubList(){if(MV!='online'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.vis=='public'&&!r.kz&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='online')return;
  el.className='';el.innerHTML=rs.length?rs.map(r=>`<div class='mrow'><span class='e'>🌐</span><div class='t'><b>${esc(String(r.hn||'Host'))}'s game</b><div class='mut sm'>${r.n||1} / 8 players · ${esc(String(r.code))}</div></div><button class='sm' onclick='joinRoom("${String(r.code).replace(/[^A-Z0-9]/g,'')}")'>Join</button></div>`).join(''):`<div class='mut'>No public games right now. Create one!</div>`}catch(e){el.textContent='Could not load the list.'}}
 async function createRoom(){const d=await onlineInit();if(!d)return onote('Online play is not available in this view.');if(!PF.name){PF.name='Player';pfSv()}
  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=Array.from({length:5},()=>c[Math.random()*c.length|0]).join('');
@@ -737,7 +737,7 @@ async function joinRoom(code){const d=await onlineInit();if(!d)return onote('Onl
  try{const s=await d.doc('rooms/'+code).get();if(!s.exists)return onote('No room with that code.');const r=s.data()||{};if(r.st!='lobby'&&r.hid!=OID)return onote('That game has already started.');if((r.n||0)>=(r.mx||8)&&r.hid!=OID)return onote('That room is full.');
   if(!PF.name){PF.name='Player';pfSv()}
   try{await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){return onote('Could not join. The page owner may need to give you Contributor access.')}
-  ROOM={code,host:r.hid==OID?1:0,vis:r.vis,hn:r.hn,st:r.st,n:r.n||1,pk:r.pk||'',mx:r.mx||8,res:r.res||'',live:r.live||null};menu('room')}catch(e){onote('Could not join that room.')}}
+  ROOM={code,host:r.hid==OID?1:0,vis:r.vis,hn:r.hn,st:r.st,n:r.n||1,pk:r.pk||'',mx:r.mx||8,res:r.res||'',live:r.live||null,kz:r.kz||0,kq:r.kq||0,kzs:r.kzs||null};menu('room')}catch(e){onote('Could not join that room.')}}
 function roomHtml(){const r=ROOM,lobby=r.st=='lobby',ps=RPL.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0));
  let h=`<h2>${r.vis=='private'?'🔒 Private':'🌐 Public'} room</h2><div class='mcode'>${esc(r.code)}</div><div class='mut sm' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div>`;
  if(lobby)h+=`<div class='card'><h2>Players (${ps.length}/8)</h2>${ps.map(p=>`<div class='mrow'><span class='e'>${esc(p.av||'🙂')}</span><div class='t'><b>${esc(p.n||'Player')}</b></div></div>`).join('')||'<div class="mut">Waiting…</div>'}${r.host?`<button class='big' style='margin-top:10px' onclick='roomStart()' ${ps.length<2?'disabled':''}>${ps.length<2?'Waiting for players…':'Start game'}</button>`:`<div class='mut' style='margin-top:10px'>Waiting for the host to start the game…</div>`}</div>`;
@@ -799,7 +799,7 @@ function mShop(){const cats=[['av','Avatars'],['fr','Frames'],['bn','Banners'],[
 function shopAct(id){const ty=id.slice(0,2),it=(CAT[ty]||[]).find(x=>x.id==id);if(!it)return;const own=it.p==0||PF.own.includes(id);if(!own){if(!unlocked(it)||PF.coins<it.p)return;PF.coins-=it.p;PF.own.push(id)}PF.eq[ty]=id;SHC=ty;pfSv();menu('shop')}
 async function mOnline(){if(ROOM)return menu('room');mwx(`${pcard()}<div class='sh'>Create a game</div><div class='pn'><div class='seg2'><button class='${OVIS=='public'?'on':''}' onclick='OVIS="public";menu("online")'>${IC.globe}Public</button><button class='${OVIS=='private'?'on':''}' onclick='OVIS="private";menu("online")'>${IC.lock}Private</button></div><div class='note'>${OVIS=='public'?'Anyone can see your room in the list and join.':'Only people with the room code can join.'}</div>${roomOpts()}<button class='mb wide' style='margin-top:12px' onclick='createRoom()'>Create room</button></div><div class='sh'>Join with a code</div><div class='pn'><div class='frow'><input class='mi' id='jc' maxlength='5' placeholder='Room code' style='text-transform:uppercase'><button class='mb' onclick='joinRoom(document.getElementById("jc").value)'>Join</button></div></div><div class='sh'>Public games</div><div class='pn' id='publ'><div class='note'>Looking for games...</div></div><div id='onote' class='onote'>${esc(ONOTE)}</div>`,'play');ONOTE='';
  const d=await onlineInit();if(MV!='online')return;if(!d){document.getElementById('publ').innerHTML=`<div class='note'>Online play is not available in this view.</div>`;return}pubList();RMT=setInterval(pubList,2000)}
-async function pubList(){if(MV!='online'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='online')return;
+async function pubList(){if(MV!='online'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.vis=='public'&&!r.kz&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='online')return;
  el.innerHTML=rs.length?rs.map(r=>`<div class='row2'><span class='mi2' style='width:42px;height:42px;border-radius:12px'>${IC.globe}</span><div class='t'><b>${esc(String(r.hn||'Host'))}'s game</b><small>${r.n||1} of ${r.mx||8} players &middot; ${esc((PK[r.pk]||{}).n||'General')} &middot; ${esc(String(r.code))}</small></div><button class='mb' onclick='joinRoom("${String(r.code).replace(/[^A-Z0-9]/g,'')}")'>Join</button></div>`).join(''):`<div class='note'>No public games right now. Create one.</div>`}catch(e){el.innerHTML=`<div class='note'>Could not load the list.</div>`}}
 function roomHtml(){const r=ROOM,lobby=r.st=='lobby',ps=RPL.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0));
  let h=`<div class='sh'>${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`;
@@ -985,13 +985,13 @@ function ogNewQ(d){d=d||(Math.random()<.65?'e':'h');OGQ=ogPick(d);OG.q={q:OGQ.q,
 function ogStartRound(){OG.r++;OG.ph='play';OG.tl=Math.max(60,240+30*(ogAl().length-6));OG.ch=0;OG.bank=0;OG.pl.forEach(p=>p.bn=0);OG.dv=[];OG.vd=[];OGVO={};OGSNAP=null;OG.last=null;OG.note='';OG.cur=ogNextIdx(OG.cur);ogNewQ()}
 function ogStartFinal(){const a=OG.pl.map((p,i)=>i).filter(i=>!OG.pl[i].out);OG.ph='final';OG.fin={a:a,s:[0,0],n:0};OG.dv=[];OG.last=null;OG.note='';OGSNAP=null;OG.cur=a[0];OG.fd=Math.random()<.5?'e':'h';ogNewQ(OG.fd)}
 function ogOver(i){OG.ph='over';OG.win=i;const nm=OG.pl[i]?OG.pl[i].n:'';ROOM.st='over';ROOM.res=nm;OD.doc('rooms/'+ROOM.code).set(rpub()).catch(()=>{});try{wlSv()}catch(e){}}
-function ogCorrect(p){const nc=OG.ch?OG.ch*2:10;p.ad+=nc-OG.ch;OG.ch=nc;p.c++;if(nc>(p.best||0))p.best=nc}
-function ogWrong(p){p.l+=OG.ch;OG.ch=0;p.w++}
+function ogCorrect(p){const nc=OG.ch?OG.ch*2:10;p.ad+=nc-OG.ch;OG.ch=nc;p.c++;if(nc>(p.best||0))p.best=nc;if(OG.kz){p.kp=(p.kp||0)+10*Math.pow(2,Math.min(p.ks||0,20));p.ks=(p.ks||0)+1;if(p.ks>(p.bs||0))p.bs=p.ks}}
+function ogWrong(p){p.l+=OG.ch;OG.ch=0;p.w++;p.ks=0}
 function ogResolve(ok,kind,txt){const p=OG.pl[OG.cur];if(OG.ph=='play'){OGSNAP=JSON.stringify({pl:OG.pl,ch:OG.ch,bank:OG.bank,cur:OG.cur});if(ok)ogCorrect(p);else ogWrong(p)}else{if(ok)p.c++;else p.w++}
  p.to=(p.to||0)+(kind=='to'?1:0);OG.sq++;OG.last={pid:p.id,n:p.n,k:kind,ok:!!ok,txt:txt||'',a:OGQ.a,q:OGQ.q,sq:OG.sq};OG.dv=[];
- if(p.to>=2){p.out=1;OG.note=p.n+' was kicked for running out of time twice'}
+ if(p.to>=2&&(!OG.kz||p.id!=OID)){p.out=1;OG.note=p.n+' was kicked for running out of time twice'}
  if(OG.ph=='final'){if(p.out){const o=OG.fin.a.find(i=>OG.pl[i].id!=p.id);return ogOver(o)}const f=OG.fin,k=f.n%2;if(ok)f.s[k]++;f.n++;if(f.n>=10&&f.n%2==0&&f.s[0]!=f.s[1])return ogOver(f.a[f.s[0]>f.s[1]?0:1]);OG.cur=f.a[f.n%2];if(f.n%2==0)OG.fd=Math.random()<.5?'e':'h';return ogNewQ(OG.fd)}
- const al=ogAl();if(al.length<=1)return ogOver(al.length?OG.pl.indexOf(al[0]):-1);OG.cur=ogNextIdx(OG.cur);ogNewQ()}
+ const al=ogAl();if(OG.kz){if(!al.length)return ogRoundEnd()}else if(al.length<=1)return ogOver(al.length?OG.pl.indexOf(al[0]):-1);OG.cur=ogNextIdx(OG.cur);ogNewQ()}
 function ogFlip(){if(!OGSNAP)return;const s=JSON.parse(OGSNAP);OG.pl=s.pl;OG.ch=s.ch;OG.bank=s.bank;ogCorrect(OG.pl[s.cur]);OG.last.ok=true;OG.last.k='fix';OG.dv=[];OGSNAP=null}
 function ogApply(a){const me=OG.pl.find(p=>p.id==a.id);if(!me)return;
  if(a.k=='ans'||a.k=='pass'||a.k=='bank'){if(!(OG.ph=='play'||OG.ph=='final')||OG.pl[OG.cur].id!=a.id||a.qn!=OG.qn||me.out)return;
@@ -1000,7 +1000,7 @@ function ogApply(a){const me=OG.pl.find(p=>p.id==a.id);if(!me)return;
   else if(OG.ph=='play'&&(me.bn||0)<2&&OG.ch>0&&OG.tq>13.5){me.b+=OG.ch;me.tb=(me.tb||0)+1;OG.bank+=OG.ch;me.bn=(me.bn||0)+1;OG.sq++;OG.last={pid:me.id,n:me.n,k:'bank',ok:true,amt:OG.ch,sq:OG.sq,txt:'',a:'',q:''};OG.ch=0;OG.dv=[];OGSNAP=null}}
  else if(a.k=='dis'){if(OG.ph!='play'||!OG.last||OG.last.k!='ans'||OG.last.ok||OG.last.sq!=OG.sq||OG.last.pid==a.id||!OGSNAP||me.out)return;if(!OG.dv.includes(a.id))OG.dv.push(a.id);if(OG.dv.length>=Math.floor((ogAl().length-1)/2)+1)ogFlip()}
  else if(a.k=='vote'){if(OG.ph!='vote'||me.out)return;const t=OG.pl.find(p=>p.id==a.v&&!p.out);if(!t)return;OGVO[a.id]=a.v;OG.vd=Object.keys(OGVO)}}
-function ogRoundEnd(){OG.ph='vote';OG.vt=30;OG.pot+=OG.bank;OG.bank=0;OG.ch=0;OG.dv=[];OG.vd=[];OGVO={};OGSNAP=null}
+function ogRoundEnd(){if(OG.kz){OG.pot+=OG.bank;OG.bank=0;OG.ch=0;OG.dv=[];OG.vd=[];OGVO={};OGSNAP=null;OG.ph='kend';OG.vt=10;OG.note='';return}OG.ph='vote';OG.vt=30;OG.pot+=OG.bank;OG.bank=0;OG.ch=0;OG.dv=[];OG.vd=[];OGVO={};OGSNAP=null}
 function ogTally(){const al=ogAl(),c={};Object.values(OGVO).forEach(v=>c[v]=(c[v]||0)+1);let cand=al;const mx=Math.max(0,...al.map(p=>c[p.id]||0));if(mx>0)cand=al.filter(p=>(c[p.id]||0)==mx);cand=cand.slice().sort((x,y)=>ogBal(x)-ogBal(y));const t=cand[0];t.out=1;OG.note=t.n+' is the weakest link. Goodbye!';OG.ph='vres';OG.vt=6}
 async function ogTick(){if(OGBUSY||!OG||!ROOM||!ROOM.host)return;OGBUSY=1;try{const now=Date.now(),dt=Math.min(3,Math.max(0,(now-OGLT)/1000));OGLT=now;let acts=OGIN.splice(0);
  try{const s=await OD.collection('rooms/'+ROOM.code+'/a').get();s.docs.forEach(x=>{const d=x.data()||{};if(d.s>(OGSEEN[x.id]||0)){OGSEEN[x.id]=d.s;acts.push(Object.assign({id:x.id},d))}})}catch(e){}
@@ -1008,6 +1008,7 @@ async function ogTick(){if(OGBUSY||!OG||!ROOM||!ROOM.host)return;OGBUSY=1;try{co
  if(OG.ph=='play'||OG.ph=='final'){OG.tq-=dt;if(OG.ph=='play')OG.tl-=dt;if(OG.ph=='play'&&OG.tl<=0)ogRoundEnd();else if(OG.tq<=0)ogResolve(false,'to','')}
  else if(OG.ph=='vote'){OG.vt-=dt;if(OG.vd.length>=ogAl().length||OG.vt<=0)ogTally()}
  else if(OG.ph=='vres'){OG.vt-=dt;if(OG.vt<=0){if(ogAl().length<=2)ogStartFinal();else ogStartRound()}}
+ else if(OG.ph=='kend'){OG.vt-=dt;if(OG.vt<=0&&!OG.nx){OG.nx=1;setTimeout(()=>{try{kzAfterBank()}catch(e){}},50)}}
  OG.hb=now;await OD.doc('rooms/'+ROOM.code+'/g/s').set(OG);OGS=OG;ogUpdate()}catch(e){}OGBUSY=0}
 async function ogSend(k,v){const a={k:k,v:v||'',qn:OGS?OGS.qn:0,s:++OGSQ,t:Date.now()};if(ROOM.host){OGIN.push(Object.assign({id:OID},a));ogTick();return}try{await OD.doc('rooms/'+ROOM.code+'/a/'+OID).set(a)}catch(e){toast('Could not send')}}
 async function ogPoll(){if(!ROOM||!OD)return ogStop();try{const s=await OD.doc('rooms/'+ROOM.code+'/g/s').get();if(s.exists){const d=s.data();if(d.hb!=OGHB){OGHB=d.hb;OGHT=Date.now()}OGS=d;ogUpdate()}
@@ -1017,7 +1018,7 @@ function ogStart0(host){OGUI=true;OGKEY='';OGHT=Date.now();OGHB='';OGPC=0;OGSQ=D
 function ogShow(){OGUI=true;OGKEY='';ogUpdate()}
 function ogUpdate(){if(!OGUI||!OGS)return;const G=OGS,key=[G.ph,G.r,G.cur,G.qn,G.sq,(G.dv||[]).length,(G.vd||[]).length,G.pl.map(p=>p.out?1:0).join(''),G.win,G.note].join('|');if(key!=OGKEY||!document.getElementById('og')){OGKEY=key;ogRender()}else ogTimers()}
 function ogTimers(){const G=OGS,set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('ogt',fmt(Math.max(0,Math.ceil(G.tl))));set('ogq',Math.max(0,Math.ceil(G.tq)));const tb=document.getElementById('ogtb');if(tb)tb.style.width=Math.max(0,Math.min(100,G.tq/20*100))+'%';set('ogv',Math.max(0,Math.ceil(G.vt)));const w=document.getElementById('ogw');if(w)w.style.display=(!ROOM.host&&Date.now()-OGHT>9000)?'block':'none';if(G.tq<=15){const bk=document.getElementById('ogbk'),bn=document.getElementById('ogbkn');if(bk)bk.remove();if(bn)bn.remove()}}
-const ogPls=G=>G.pl.map((p,i)=>`<div class='pl ${i==G.cur&&(G.ph=='play'||G.ph=='final')?'cur':''} ${p.out?'out':''}'><span style='flex:none;display:flex'>${avSvg(p.av,38,p.fr)}</span><div class='nm'><b>${esc(p.n)}${p.id==OID?' (you)':''}</b><div class='mut sm'>✔ ${p.c} · ✘ ${p.w} · banked ${p.b} · lost ${p.l}${p.to?` <span class='bd w'>${p.to} of 2 timeouts</span>`:''}</div></div><div class='bal'>${ogBal(p)}</div></div>`).join('');
+const ogPls=G=>G.pl.map((p,i)=>`<div class='pl ${i==G.cur&&(G.ph=='play'||G.ph=='final')?'cur':''} ${p.out?'out':''}'><span style='flex:none;display:flex'>${avSvg(p.av,38,p.fr)}</span><div class='nm'><b>${esc(p.n)}${p.id==OID?' (you)':''}</b><div class='mut sm'>✔ ${p.c} · ✘ ${p.w}${G.kz?` · streak ${p.ks||0}`:` · banked ${p.b} · lost ${p.l}`}${p.to?` <span class='bd w'>${p.to} of 2 timeouts</span>`:''}</div></div><div class='bal'>${G.kz?(p.kp||0):ogBal(p)}</div></div>`).join('');
 function ogRender(){const G=OGS;if(!G||!OGUI)return;const old=document.getElementById('oga'),pv=old&&OGPQ==G.qn?old.value:'';OGPQ=G.qn;
  const me=G.pl.find(p=>p.id==OID),cur=G.pl[G.cur],play=G.ph=='play'||G.ph=='final',my=play&&cur&&cur.id==OID&&!cur.out,alive=G.pl.filter(p=>!p.out);let say='',h='';
  if(play){say=my?'Your question. Be quick.':cur.n+', this one is for you.';const L=G.last,need=Math.floor((alive.length-1)/2)+1;
@@ -1031,6 +1032,7 @@ function ogRender(){const G=OGS;if(!G||!OGUI)return;const old=document.getElemen
   h=head+chain+qc+lp+(G.note?`<div class='note'>${esc(G.note)}</div>`:'')+`<div class='card'>${ogPls(G)}</div>`}
  else if(G.ph=='vote'){say='Time is up. Who is the weakest link?';const ids=G.pl.map((p,i)=>i).filter(i=>!G.pl[i].out),bs=ids.map(i=>ogBal(G.pl[i])),best=Math.max(...bs),worst=Math.min(...bs),voted=OGVOTED==G.r||(G.vd||[]).includes(OID);
   h=`<h1>Time's up</h1><div class='potbar'>Pot <b>${G.pot}</b></div><div class='card'><h2>Vote off the weakest link</h2>${ids.map(i=>{const p=G.pl[i],b=ogBal(p),st=b==best&&best!=worst,wk=b==worst&&best!=worst;return `<div class='pl ${st?'str':''} ${wk?'wk':''}'><span style='flex:none;display:flex'>${avSvg(p.av,38,p.fr)}</span><div class='nm'><b>${esc(p.n)}${p.id==OID?' (you)':''}</b>${st?`<span class='bd s'>Strongest</span>`:''}${wk?`<span class='bd w'>Weakest</span>`:''}<div class='mut sm'>✔ ${p.c} · ✘ ${p.w} · banked ${p.b} · lost ${p.l}</div></div><div class='bal'>${b}</div>${me&&!me.out&&!voted&&p.id!=OID?`<button class='no sm' onclick='ogVote(${i})'>Out</button>`:''}</div>`}).join('')}<p class='mut sm'>${voted?'Your vote is in. ':''}${(G.vd||[]).length} of ${ids.length} voted &middot; <b id='ogv'>${Math.max(0,Math.ceil(G.vt))}</b>s. The most votes goes out. Ties go to the lowest balance.</p></div>`}
+ else if(G.ph=='kend'){say='Time is up. The pot carries over to the winner\'s coins.';h=`<h1>Time's up</h1><div class='potbar'>Pot <b>${G.pot}</b></div><div class='card'><h2>BankIt round scores</h2>${G.pl.map(p=>`<div class='pl'><span style='flex:none;display:flex'>${avSvg(p.av,38,p.fr)}</span><div class='nm'><b>${esc(p.n)}${p.id==OID?' (you)':''}</b><div class='mut sm'>✔ ${p.c} · ✘ ${p.w} · best streak ${p.bs||0}</div></div><div class='bal'>+${p.kp||0}</div></div>`).join('')}<p class='mut sm'>The pot of <b>${G.pot}</b> goes to the winner's coins.</p><p class='mut sm'>Next round: Categories, in <b id='ogv'>${Math.max(0,Math.ceil(G.vt))}</b>s</p></div>`}
  else if(G.ph=='vres'){say=G.note;h=`<div class='card center'><div class='mut'>The vote is in</div><div class='win' style='font-size:34px'>${esc(G.note)}</div><div class='mut'>Next round starting...</div></div><div class='card'>${ogPls(G)}</div>`}
  else{const w=G.pl[G.win];say=w?'Congratulations, '+w.n+'. You are the strongest link.':'The game is over.';const rk=G.pl.slice().sort((a,b)=>ogBal(b)-ogBal(a));h=`<div class='card center'><div class='mut'>The strongest link</div><div class='win'>${esc(w?w.n:'Nobody')}</div><p>Prize pot <b>${G.pot}</b></p></div><div class='card'><h2>Final standings</h2>${ogPls({pl:rk,cur:-1,ph:'over'})}</div><button class='big' onclick='ogLeave(1)'>Back to the menu</button>`;ogFinish()}
  HL={t:say,m:G.ph=='over'?'smile':'n',ph:'og',keep:1};
@@ -1046,7 +1048,7 @@ function ogLeave(f){if(!f&&Date.now()-OGLV>4000){OGLV=Date.now();const b=documen
 function ogFinish(){if(!ROOM||OGDONE==ROOM.code)return;const G=OGS,me=G&&G.pl.find(p=>p.id==OID);if(!me)return;OGDONE=ROOM.code;PF.g++;PF.c+=me.c;PF.w+=me.w;PF.b+=me.b;PF.bn+=(me.tb||0);PF.best=Math.max(PF.best||0,me.best||0);const on_=(PF.on=PF.on||{});on_.g=(on_.g||0)+1;on_.c=(on_.c||0)+me.c;on_.best=Math.max(on_.best||0,me.best||0);let gain=10;if(G.win!=null&&G.pl[G.win]&&G.pl[G.win].id==OID){PF.wins++;on_.wins=(on_.wins||0)+1;gain+=Math.floor((G.pot||0)*0.35)}gain=Math.min(500,gain);PF.coins+=gain;pfSv();toast('+'+gain+' coins')}
 async function roomStart(){if(!ROOM||!ROOM.host||RPL.length<2||OG)return;const sh=RPL.slice(0,12);for(let i=sh.length-1;i>0;i--){const j=Math.random()*(i+1)|0;const t=sh[i];sh[i]=sh[j];sh[j]=t}
  OG={ph:'play',r:0,cur:-1,qn:0,sq:0,tq:20,tl:0,ch:0,bank:0,pot:0,q:null,last:null,dv:[],vd:[],vt:0,note:'',fin:null,fd:'e',win:null,hb:0,pl:sh.map(p=>({id:p.id,n:String(p.n||'Player').slice(0,22),av:p.av||'av_owl',fr:p.fr||'fr_none',c:0,w:0,ad:0,b:0,bn:0,tb:0,l:0,out:0,to:0,best:0}))};OGU=new Set();OGSEEN={};OGIN=[];OGVO={};OGSNAP=null;OGDONE='';
- if(OG.pl.length==2)ogStartFinal();else ogStartRound();
+ if(ROOM.kz){OG.kz=1;ogStartRound();OG.tl=120}else if(OG.pl.length==2)ogStartFinal();else ogStartRound();
  ROOM.st='play';ROOM.n=RPL.length;try{await OD.doc('rooms/'+ROOM.code).set(rpub())}catch(e){}try{await OD.doc('rooms/'+ROOM.code+'/g/s').set(OG)}catch(e){}
  OGS=OG;ogStart(true)}
 {const _m=menu;menu=function(v){OGUI=false;return _m(v)}}
@@ -1942,7 +1944,7 @@ function toTick(){const H=TO.H;if(!H)return;const now=Date.now();
  else if(H.ph=='rev'&&now>H.autoAt)toAdvance();
  }
 function toAdvance(){const H=TO.H;if(!H)return;const n=H.ord.length;let k=0;do{H.ti++;H.pk=H.ord[H.ti%n];k++}while(k<=n&&!TO.pl.some(p=>p.id==H.pk));
- H.tn++;H.tc=(H.tc||0)+1;if(H.tc>=3*(H.n0||n)){H.ph='end';toPublish().then(()=>{TO.sig='';toView()});return}H.ph='turn';H.end=Date.now()+TOT;H.last=null;H.hostA=null;toPublish()}
+ H.tn++;H.tc=(H.tc||0)+1;if(H.tc>=(H.tr||3)*(H.n0||n)){H.ph='end';toPublish().then(()=>{TO.sig='';toView()});return}H.ph='turn';H.end=Date.now()+TOT;H.last=null;H.hostA=null;toPublish()}
 function toGive(text,msg,v,i){const H=TO.H;if(!H)return;let r=null;if(i!=null){r=TP.row(H.tid,i);H.taken[i]=[H.pk,r.n]}H.sc[H.pk]=(H.sc[H.pk]||0)+v;
  H.last={p:H.pk,pn:toPn(H.pk),t:String(text).slice(0,60),m:msg,v,nm:r?r.n:'',nt:r?r.note:'',vl:r?r.v:'',rk:r?r.k:0};H.ph='rev';H.autoAt=Date.now()+4500;toPublish()}
 function toResolve(text){const H=TO.H,i=TP.match(H.tid,text);
@@ -1951,7 +1953,7 @@ function toResolve(text){const H=TO.H,i=TP.match(H.tid,text);
  toGive(text,'On the list',TP.row(H.tid,i).k,i)}
 function toJudge(v){return}
 async function toPublish(){const H=TO.H;if(!H)return;const I=TP.info(H.tid);
- const S={ph:H.ph,tn:H.tn,rd:Math.min(3,Math.floor((H.tc||0)/(H.n0||H.ord.length||1))+1),pkid:H.pk,pkn:toPn(H.pk),end:H.end,tid:H.tid,tt:I.t,tu:I.u,n:I.n,o:I.o,taken:H.taken,sc:H.sc,last:H.last,jt:H.ph=='judge'?H.jt:'',ord:H.ord,pl:TO.pl.map(p=>({id:p.id,n:p.n,av:p.av,fr:p.fr}))};
+ const S={ph:H.ph,tn:H.tn,rd:Math.min(H.tr||3,Math.floor((H.tc||0)/(H.n0||H.ord.length||1))+1),pkid:H.pk,pkn:toPn(H.pk),end:H.end,tid:H.tid,tt:I.t,tu:I.u,n:I.n,o:I.o,taken:H.taken,sc:H.sc,last:H.last,jt:H.ph=='judge'?H.jt:'',ord:H.ord,pl:TO.pl.map(p=>({id:p.id,n:p.n,av:p.av,fr:p.fr}))};
  const j=JSON.stringify(S);TO.S=S;if(j==TO.lastJ)return;TO.lastJ=j;try{await toDoc('g/s').set(S)}catch(e){}}
 function toSetTopic(id){if(!TO.host)return;TO.M.tid=id;TO.pk=0;const H=TO.H;
  if(H){H.tid=id;H.taken={};H.tn++;H.ph='turn';H.end=Date.now()+TOT;H.last=null;H.hostA=null;toPublish()}
@@ -2319,7 +2321,7 @@ const qmBar=()=>{let b=document.getElementById('qmbar');if(!QM){if(b)b.remove();
 function qmEnd(){QM=null;clearInterval(window.__qmi);qmBar()}
 window.qmCancel=async function(){const k=QM&&QM.kind;qmEnd();try{if(k=='bank'&&ROOM&&ROOM.host)await roomLeave();else if(k=='cat'&&CT.on&&CT.host)await ctLeave();else if(k=='top'&&TO.on&&TO.host)await toLeave()}catch(e){}};
 async function qmRooms(kind){const d=await onlineInit();const s=await d.collection('rooms').get();
- return s.docs.map(x=>x.data()).filter(r=>r&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<(r.mx||8)&&(kind=='bank'?(r.vis=='public'&&!r.live):kind=='cat'?(r.vis=='cat'&&r.pub):(r.vis=='top'&&r.pub)))}
+ return s.docs.map(x=>x.data()).filter(r=>r&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<(r.mx||8)&&(kind=='bank'?(r.vis=='public'&&!r.live&&!r.kz):kind=='cat'?(r.vis=='cat'&&r.pub):(r.vis=='top'&&r.pub)))}
 window.qmStart=async function(kind){if(QM)return;if(kind=='top'&&!TP_DATA.length)return toast('Top 100 topics are coming soon');
  if(/^Anonymous /.test(PF.name||'')){askName(()=>qmStart(kind));return}
  const d=await onlineInit();if(!d)return toast('Online play is not available here');
@@ -2393,6 +2395,125 @@ const arOK=(t,c,q)=>{const A=AQD.AQ[q];if(!A||!A[1])return false;const vs=[A[1]]
  if(!arCtx()||!/[a-z]/i.test(t))return false;const F=skLa(t);if(F.length<2)return false;return vs.some(v=>{const S=skAr(v);return S.length>=2&&near(F,S)})};
 const _oj=ogJudge;ogJudge=function(t,c,q){t=String(t==null?'':t).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632);if(_oj(t,c,q))return true;try{return arOK(t,c,q)}catch(e){return false}};
 window.__arOK=arOK;window.__skLa=skLa;window.__skAr=skAr;
+}
+/* ===== Kreyo: BankIt + Categories + Top 100 in one game ===== */
+{
+let KZ={on:0,stage:'bank',sc:{},seen:'',q:0,fin:0};window.KZget=()=>KZ;
+const gen=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:5},()=>c[Math.random()*c.length|0]).join('')};
+let KZV='public';
+const SUP=['categories','top100','online'];
+{const _m=menu;menu=function(v){if(KZ.on&&(KZ.q>Date.now()||KZ.fin)&&SUP.includes(v))return;
+ if(v=='kreyo'){MV=v;clearTimeout(RVT);clearInterval(RMT);mKz();try{menuFx()}catch(e){}return}return _m.apply(this,arguments)}}
+/* ---- entry screen ---- */
+function mKz(){if(ROOM&&ROOM.kz)return menu('room');if(ROOM)return menu('room');
+ mwx(`<div class='brand'>${LOGO()}</div>${pcard()}<div class='hostbar' data-m='smile'>${HOSTSVG}<div class='mbub'>Three rounds, one winner. Your score carries from the first question to the last.</div></div>
+ <div class='sh'>How Kreyo works</div><div class='pn'><div class='note'>2 to 4 players online. Nobody gets voted out, but you are removed if you run out of the 20 seconds twice.<br><b>Round 1, BankIt:</b> one full 2 minute round. A correct answer is worth 10 points, and a streak of correct turns doubles it: 10, 20, 40, 80 and so on. Chains and banking fill the pot, which is added to the winner's coins.<br><b>Round 2, Categories:</b> a full board of random categories.<br><b>Round 3, Top 100:</b> 4 turns each.<br>The winner takes their own score plus everyone else's, plus the pot. Coins are capped at 750.</div></div>
+ <div class='sh'>Quick match</div><div class='pn'><div class='note'>Play a 1 vs 1 Kreyo match against a random player.</div><button class='mb wide' style='margin-top:12px' onclick='kzQuick()'>Find an opponent</button></div>
+ <div class='sh'>Create a game</div><div class='pn'><div class='seg2'><button class='${KZV=='public'?'on':''}' onclick='kzVis("public")'>${IC.globe}Public</button><button class='${KZV=='private'?'on':''}' onclick='kzVis("private")'>${IC.lock}Private</button></div><div class='note'>${KZV=='public'?'Anyone can see your room in the list and join.':'Only people with the room code can join.'}</div><button class='mb wide' style='margin-top:12px' onclick='kzCreate()'>Create room</button></div>
+ <div class='sh'>Join with a code</div><div class='pn'><div class='frow'><input class='mi' id='jc' maxlength='5' placeholder='Room code' style='text-transform:uppercase'><button class='mb' onclick='joinRoom(document.getElementById("jc").value)'>Join</button></div></div>
+ <div class='sh'>Public games</div><div class='pn' id='publ'><div class='note'>Looking for games...</div></div><div id='onote' class='onote'>${esc(ONOTE)}</div>`,'play');ONOTE='';
+ onlineInit().then(d=>{if(MV!='kreyo')return;if(!d){const e=document.getElementById('publ');if(e)e.innerHTML=`<div class='note'>Online play is not available in this view.</div>`;return}kzList();clearInterval(RMT);RMT=setInterval(kzList,2000)})}
+window.kzVis=v=>{KZV=v;menu('kreyo')};
+async function kzList(){if(MV!='kreyo'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&!r.kq&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='kreyo')return;
+ el.innerHTML=rs.length?rs.map(r=>`<div class='row2'><span class='mi2' style='width:42px;height:42px;border-radius:12px'>${IC.globe}</span><div class='t'><b>${esc(String(r.hn||'Host'))}'s game</b><small>${r.n||1} of 4 players &middot; ${esc(String(r.code))}</small></div><button class='mb' onclick='joinRoom("${String(r.code).replace(/[^A-Z0-9]/g,'')}")'>Join</button></div>`).join(''):`<div class='note'>No public Kreyo games right now. Create one.</div>`}catch(e){el.innerHTML=`<div class='note'>Could not load the list.</div>`}}
+window.kzCreate=async function(){const d=await onlineInit();if(!d)return toast('Online play is not available here');
+ if(/^Anonymous /.test(PF.name||'')){askName(()=>kzCreate());return}if(!PF.name){PF.name='Player';pfSv()}
+ const code=gen();ROOM={code,host:1,vis:KZV,hn:PF.name,st:'lobby',n:1,pk:'__mix',mx:4,kz:1,kzs:null};
+ try{await d.doc('rooms/'+code).set(rpub());await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){ROOM=null;return toast('Could not create the room')}
+ menu('room')};
+/* ---- quick match, 1 vs 1 ---- */
+let KQ=null;
+function kqBar(){let b=document.getElementById('kqbar');if(!KQ){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='kqbar';document.body.appendChild(b)}const s=Math.floor((Date.now()-KQ.t0)/1000);b.innerHTML=`<span class='sp'></span><span>Finding an opponent... ${s}s</span><button onclick='kzQuickCancel()'>Cancel</button>`}
+function kqEnd(){KQ=null;clearInterval(window.__kqi);kqBar()}
+window.kzQuickCancel=async function(){const h=ROOM&&ROOM.kq;kqEnd();try{if(h)await roomLeave();else menu('play')}catch(e){}};
+async function kqRooms(){const d=await onlineInit();const s=await d.collection('rooms').get();return s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&r.kq&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<2)}
+window.kzQuick=async function(){if(KQ)return;if(ROOM)return toast('Leave your current room first');
+ const d=await onlineInit();if(!d)return toast('Online play is not available here');
+ if(/^Anonymous /.test(PF.name||'')){askName(()=>kzQuick());return}if(!PF.name){PF.name='Player';pfSv()}
+ toast('Looking for an opponent...');
+ let rs=[];try{rs=await kqRooms()}catch(e){}
+ if(rs.length)return joinRoom(String(rs[0].code).replace(/[^A-Z0-9]/g,''));
+ const code=gen();ROOM={code,host:1,vis:'public',hn:PF.name,st:'lobby',n:1,pk:'__mix',mx:2,kz:1,kq:1,kzs:null};
+ try{await d.doc('rooms/'+code).set(rpub());await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){ROOM=null;return toast('Could not start a quick match')}
+ KQ={t0:Date.now(),last:0,busy:0};clearInterval(window.__kqi);window.__kqi=setInterval(kqTick,600);menu('room');kqBar()};
+async function kqTick(){if(!KQ)return;if(!ROOM||!ROOM.host||ROOM.st!='lobby'||!ROOM.kq){kqEnd();return}kqBar();if(KQ.busy)return;KQ.busy=1;
+ try{const ps=await OD.collection('rooms/'+ROOM.code+'/p').get();const l=ps.docs.map(x=>Object.assign({id:x.id},x.data()));if(!l.some(p=>p.id==OID)){await OD.doc('rooms/'+ROOM.code+'/p/'+OID).set(myP());l.unshift(Object.assign({id:OID},myP()))}RPL=l;
+  if(l.length>=2){ROOM.n=l.length;kqEnd();await roomStart();return}
+  if(Date.now()-KQ.last>2500){KQ.last=Date.now();const rs=(await kqRooms()).filter(r=>r.code<ROOM.code);
+   if(rs.length&&RPL.length<2){const t=String(rs[0].code).replace(/[^A-Z0-9]/g,'');kqEnd();await roomLeave();joinRoom(t);return}}
+  if(Date.now()-KQ.t0>45000){kqEnd();toast('No opponent found. Try again in a moment.');await roomLeave();return}
+ }catch(e){}if(KQ)KQ.busy=0}
+/* ---- lobby ---- */
+{const _rh=roomHtml;roomHtml=function(){const r=ROOM;if(!r||!r.kz||r.st!='lobby')return _rh.apply(this,arguments);
+ const ps=RPL.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0));
+ return `${r.kq?`<div class='sh'>Kreyo &middot; Quick match, 1 vs 1</div><div class='pn'><div class='note' style='text-align:center'>${ps.length<2?'Looking for an opponent...':'Opponent found.'}</div></div>`:`<div class='sh'>Kreyo &middot; ${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`}
+ <div class='sh'>Players (${ps.length} of ${r.kq?2:4})</div><div class='note' style='margin:0 4px 8px'>BankIt, then Categories, then Top 100. No voting. The winner takes all, plus the BankIt pot.</div><div class='pn'>${ps.map(p=>`<div class='row2'>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(p.n||'Player')}</b></div></div>`).join('')||`<div class='note'>Waiting...</div>`}</div>
+ ${r.kq?`<div class='note' style='text-align:center'>${ps.length<2?'Waiting for an opponent...':'Starting...'}</div>`:r.host?`<button class='mb wide' onclick='roomStart()' ${ps.length<2?'disabled':''}>${ps.length<2?'Waiting for players...':'Start game'}</button>`:`<div class='note' style='text-align:center'>Waiting for the host to start the game...</div>`}
+ <button class='mb2 wide' style='margin-top:12px' onclick='${r.kq?"kzQuickCancel()":"roomLeave()"}'>${r.kq?'Cancel':r.host?'Close room':'Leave room'}</button><div id='onote' class='onote'>${esc(ONOTE)}</div>`}}
+/* ---- game start hook ---- */
+{const f=ogStart0;ogStart0=function(h){if(ROOM&&ROOM.kz)kzOn();return f.apply(this,arguments)}}
+function kzOn(){if(KZ.on&&KZ.code==ROOM.code)return;KZ={on:1,code:ROOM.code,stage:'bank',sc:{},seen:'',q:0,fin:0,paid:0};clearInterval(KZ.iv);clearInterval(KZ.lv);KZ.iv=setInterval(kzPoll,800);KZ.lv=setInterval(kzLoop,700);kzPillUp()}
+/* ---- publish a stage change to everyone ---- */
+async function kzPub(z){z.pot=KZ.pot||0;z.id=Date.now()+'-'+Math.random().toString(36).slice(2,5);ROOM.kzs=z;KZ.seen=z.id;try{await OD.doc('rooms/'+ROOM.code).set(rpub())}catch(e){}}
+/* ---- host: BankIt finished ---- */
+window.kzAfterBank=async function(){const G=OG;if(!G||!ROOM||!ROOM.host)return;
+ KZ.sc={};KZ.pot=G.pot||0;G.pl.forEach(p=>{KZ.sc[p.id]={n:p.n,av:p.av,fr:p.fr,bk:p.kp||0,ct:0,tp:0,k:p.out?1:0}});KZ.exp=G.pl.filter(p=>!p.out).map(p=>p.id);KZ.stage='cat';KZ.q=Date.now()+7000;
+ try{ogStop()}catch(e){}
+ await kzMakeCT();await kzPub({s:'cat',c:CT.code,sc:KZ.sc});KZ.t0=Date.now();KZ.started=0;KZ.done=0};
+async function kzMakeCT(){const d=OD,code=gen();CT.code=code;CT.host=1;CT.pub=0;CT.mode='solo';CT.M={mode:'solo',nt:2,st:'lobby',cs:CJ_DATA.map((_,i)=>i)};CT.pl=[];CT.tm=-1;CT.a=null;CT.pick=null;CT.ev=0;CT.S=null;CT.H=null;
+ await d.doc('rooms/'+code).set(ctMeta());await d.doc('rooms/'+code+'/p/'+OID).set(Object.assign(myP(),{tm:-1,a:null,pick:null}));ctOn();menu('catonline')}
+async function kzMakeTO(){const d=OD,code=gen();const L=TP.list(0).filter(t=>t.n>=50&&(ARON||t.g!='Egypt'));const t=L[Math.random()*L.length|0];
+ TO.code=code;TO.host=1;TO.pub=0;TO.M={st:'lobby',tid:t.id};TO.pl=[];TO.a=null;TO.S=null;TO.H=null;TO.pk=0;TO.old=0;
+ await d.doc('rooms/'+code).set(toMeta());await d.doc('rooms/'+code+'/p/'+OID).set(Object.assign(myP(),{tm:-1,a:null,pick:null}));toOn();menu('toponline')}
+/* ---- host loop: starts the rounds and notices when they end ---- */
+async function kzLoop(){if(!KZ.on||!ROOM||!ROOM.host||KZ.busy||KZ.fin)return;KZ.busy=1;try{const now=Date.now();
+ if(KZ.stage=='cat'&&CT.on&&CT.host){
+  if(!KZ.started){const have=CT.pl.length,need=(KZ.exp||[]).length;
+   if(have>=need||(now-KZ.t0>20000&&have>=2)){KZ.started=1;CT.M.mode='solo';CT.M.cs=CJ_DATA.map((_,i)=>i);ctStartGame()}
+   else if(now-KZ.t0>40000&&have<2)await kzFinish()}
+  else if(CT.H&&CT.H.ph=='end'&&!KZ.done){KZ.done=now;Object.keys(KZ.sc).forEach(id=>{KZ.sc[id].ct=(CT.H.sc&&CT.H.sc[id])||0})}
+  else if(KZ.done&&now-KZ.done>9000)await kzToTop()}
+ else if(KZ.stage=='top'&&TO.on&&TO.host){
+  if(!KZ.started){const have=TO.pl.length,need=(KZ.exp||[]).length;
+   if(have>=need||(now-KZ.t0>20000&&have>=2)){KZ.started=1;toStart();if(TO.H){TO.H.tr=4;toPublish()}}
+   else if(now-KZ.t0>40000&&have<2)await kzFinish()}
+  else if(TO.H&&TO.H.ph=='end'&&!KZ.done){KZ.done=now;Object.keys(KZ.sc).forEach(id=>{KZ.sc[id].tp=(TO.H.sc&&TO.H.sc[id])||0})}
+  else if(KZ.done&&now-KZ.done>9000)await kzFinish()}
+}catch(e){}KZ.busy=0}
+async function kzToTop(){KZ.stage='top';KZ.q=Date.now()+9000;await kzMakeTO();await kzPub({s:'top',c:TO.code,sc:KZ.sc});KZ.t0=Date.now();KZ.started=0;KZ.done=0;setTimeout(()=>{try{ctLeave()}catch(e){}},4000)}
+async function kzFinish(){if(KZ.fin)return;KZ.q=Date.now()+9000;const z={s:'end',sc:KZ.sc};await kzPub(z);kzShowFinal(z);setTimeout(()=>{try{if(TO.on)toLeave()}catch(e){}},4000)}
+/* ---- everyone else follows ---- */
+async function kzPoll(){if(!KZ.on||!ROOM||!OD||KZ.pb)return;if(!ROOM.host&&!KZ.kicked&&!KZ.fin&&OGS&&OGS.kz&&((OGS.pl||[]).find(x=>x.id==OID)||{}).out){KZ.kicked=1;toast('You were removed for being idle');return kzExit()}KZ.pb=1;try{const s=await OD.doc('rooms/'+ROOM.code).get();
+ if(!s.exists){if(!ROOM.host&&!KZ.fin){KZ.on=0;ROOM=null;ONOTE='The host closed the room.';menu('play')}KZ.pb=0;return}
+ const z=(s.data()||{}).kzs;if(z){if(z.sc&&!ROOM.host)KZ.sc=Object.assign({},KZ.sc,z.sc);if(z.pot!=null&&!ROOM.host)KZ.pot=z.pot;if(z.id!=KZ.seen){KZ.seen=z.id;KZ.pend=z}}
+ if(KZ.pend&&!ROOM.host)await kzFollow(KZ.pend)}catch(e){}KZ.pb=0}
+async function kzFollow(z){
+ if(z.s=='cat'){KZ.stage='cat';if(CT.on&&CT.code==z.c){KZ.pend=null;return}KZ.q=Date.now()+6000;try{ogStop()}catch(e){}await ctJoin(z.c);if(CT.on&&CT.code==z.c)KZ.pend=null}
+ else if(z.s=='top'){KZ.stage='top';if(TO.on&&TO.code==z.c){KZ.pend=null;return}KZ.q=Date.now()+8000;if(CT.on)ctLeave();await toJoin(z.c);if(TO.on&&TO.code==z.c)KZ.pend=null}
+ else if(z.s=='end'){KZ.pend=null;KZ.q=Date.now()+9000;try{if(TO.on)toLeave();if(CT.on)ctLeave()}catch(e){}kzShowFinal(z)}}
+/* ---- final screen, payout ---- */
+function kzTable(sc){const T=Object.keys(sc).map(id=>Object.assign({id},sc[id])).map(x=>Object.assign(x,{raw:(x.bk||0)+(x.ct||0)+(x.tp||0)}));T.sort((a,b)=>(a.k||0)-(b.k||0)||b.raw-a.raw||(b.tp||0)-(a.tp||0)||(b.ct||0)-(a.ct||0));return T}
+window.kzCalc=function(sc,me,pot){pot=pot||0;const T=kzTable(sc),sum=T.reduce((a,x)=>a+x.raw,0),w=T[0],m=T.find(x=>x.id==me);let gain=0;if(m)gain=m.k?0:Math.min(750,m.id==w.id?20+Math.floor(sum*.35)+pot:20+Math.floor(m.raw*.15));return{T,sum,w,gain,pot}};
+function kzShowFinal(z){if(KZ.fin)return;KZ.fin=1;KZ.on=1;clearInterval(KZ.lv);clearInterval(KZ.iv);try{ogStop()}catch(e){}
+ const c=kzCalc(z.sc||{},OID,z.pot!=null?z.pot:KZ.pot),T=c.T,w=c.w;if(!w)return kzExit();
+ if(!KZ.paid){KZ.paid=1;if(c.gain){PF.coins+=c.gain;PF.kzg=(PF.kzg||0)+1;if(w.id==OID)PF.kzw=(PF.kzw||0)+1;try{pfSv()}catch(e){}KZ.gain=c.gain;toast('+'+c.gain+' coins')}}
+ const others=c.sum-w.raw;
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Winner</div><div class='pn' style='text-align:center'><div style='display:flex;justify-content:center'>${avSvg(w.av,84,w.fr)}</div><div class='mcode' style='letter-spacing:.04em;text-indent:0;font-size:30px;margin-top:8px'>${esc(String(w.n||'Player'))}${w.id==OID?' (you)':''}</div><div class='note'>Own score ${w.raw} + everyone else's ${others}</div><div style='font-size:44px;font-weight:900;color:#ffc83d'>${c.sum}</div>${c.pot?`<div class='note'>Plus the BankIt pot of <b>${c.pot}</b> coins</div>`:''}</div>
+ <div class='sh'>Scores</div><div class='pn'>${T.map((p,i)=>`<div class='row2' style='${p.id==OID?'outline:2px solid var(--mc);border-radius:14px;padding:6px':''}'><b style='width:22px'>${i+1}</b>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(String(p.n||'Player'))}${p.id==OID?' (you)':''}</b><small>${p.k?'Removed for idling &middot; ':''}BankIt ${p.bk||0} &middot; Categories ${p.ct||0} &middot; Top 100 ${p.tp||0}</small></div><b>${i==0?c.sum:p.raw}</b></div>`).join('')}</div>
+ ${KZ.gain?`<div class='note' style='text-align:center'>You earned <b>${KZ.gain}</b> coins${w.id==OID?' as the winner':''}.</div>`:''}
+ <button class='mb wide' style='margin-top:12px' onclick='kzExit()'>Back to the menu</button>`,'play')}
+window.kzExit=async function(){const ho=ROOM&&ROOM.host;kqEnd();KZ.on=0;KZ.fin=0;KZ.q=0;clearInterval(KZ.iv);clearInterval(KZ.lv);clearInterval(KZ.pl);kzPill(0);try{if(TO.on)await toLeave()}catch(e){}try{if(CT.on)await ctLeave()}catch(e){}try{await roomLeave()}catch(e){menu('play')}};
+/* ---- score pill ---- */
+function kzLive(){const c=KZ.sc[OID]||{},b=(c.bk||0),k=(c.ct||0),t=(c.tp||0);
+ if(KZ.stage=='bank'){const p=OGS&&OGS.pl&&OGS.pl.find(x=>x.id==OID);return p?(p.kp||0):0}
+ if(KZ.stage=='cat')return b+((CT.S&&CT.S.sc&&CT.S.sc[OID])||0);
+ return b+k+((TO.S&&TO.S.sc&&TO.S.sc[OID])||0)}
+function kzPill(on){let e=document.getElementById('kzpill');if(!on){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='kzpill';document.body.appendChild(e)}
+ const n={bank:1,cat:2,top:3}[KZ.stage]||1,nm={bank:'BankIt',cat:'Categories',top:'Top 100'}[KZ.stage]||'';e.textContent='Kreyo \u00b7 Round '+n+' of 3 \u00b7 '+nm+' \u00b7 You '+kzLive()}
+function kzPillUp(){clearInterval(KZ.pl);KZ.pl=setInterval(()=>{if(KZ.on&&!KZ.fin)kzPill(1);else kzPill(0)},700)}
+{const st=document.createElement('style');st.textContent=`#kqbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#10131f;border:1.5px solid #ffc83d;color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}#kqbar button{border:0;border-radius:10px;padding:7px 12px;background:rgba(255,255,255,.14);color:#fff;font:700 13px system-ui,sans-serif}#kqbar .sp{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,200,61,.3);border-top-color:#ffc83d;animation:mspin .9s linear infinite}#kzpill{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);left:50%;transform:translateX(-50%);z-index:45;padding:7px 14px;border-radius:999px;background:rgba(9,11,24,.96);border:1px solid rgba(255,200,61,.55);color:#ffd98a;font:800 12px system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;max-width:68vw;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st)}
+/* ---- Play tab card ---- */
+{const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);const g=document.querySelector('#mm .gcard');if(g)g.insertAdjacentHTML('beforebegin',`<button class='gcard bk' onclick='menu("kreyo")'><span class='gl'>${LOGO()}</span><span class='gr'><span class='gt2'><b>Kreyo</b><small>The full game: BankIt, Categories and Top 100 in one match. 2 to 4 players online. The winner takes all.</small></span>${IC.chev}</span></button>`)}}
 }
 /* ===== tap sound, haptics, perf css ===== */
 {const st=document.createElement('style');st.id='perf';st.textContent='html,body,button,a,[onclick],.mode,.si,.ks{touch-action:manipulation}\n#mm{animation:mpg2 .13s ease-out!important}@keyframes mpg2{from{opacity:.35}}\n#mm .pn,#mtabs,#mbk,#msnd,#toast,#sheet .sbk,.hostbar,.mbub{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\n#mtabs{background:rgba(9,11,24,.98)}#mbk,#msnd{background:rgba(9,11,24,.96)}\n#mm .si .avx::before,#mm .mrow .avx::before,#mm .rg .avx::before,#mm .si[style],#mm .bnp{animation:none!important}\nbutton,[onclick],.mode,.si{transition:transform .06s ease-out,filter .06s ease-out,background-color .12s}\nbutton:not(:disabled):active,[onclick]:active,.mode:active,.si:active{transform:scale(.96);filter:brightness(1.18)}';document.head.appendChild(st);let TK=0;document.addEventListener('pointerdown',e=>{try{const t=e.target;if(!t||!t.closest)return;const el=t.closest('button,.mode,[onclick],[data-m],.ks,.si');if(!el||el.disabled||el.id=='gate')return;const n=performance.now();if(n-TK<45)return;TK=n;sfx('k');if(navigator.vibrate&&!SFXOFF&&!MUT)navigator.vibrate(5)}catch(x){}},true)}
