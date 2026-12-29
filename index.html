@@ -721,7 +721,7 @@ function mShop(){const card=(id,ic,nm,pr,ty,sw)=>{const own=PF.own.includes(id),
  mw(`<h2>Shop</h2>${mhead()}<div class='mut sm' style='margin-bottom:8px'>Earn coins in online games only: 10 for every completed game, plus 35% of the pot to the winner in BankIt, 35% of your score (shared across your team) in Categories, or 20% of your points in Top 100. Up to 500 coins per match. Item requirements count online games only. Everything here is cosmetic and costs no real money.</div><div class='card'><h2>Avatars</h2><div class='shop'>${AVS.map(a=>card(a[0],a[1],a[2],a[3],'av')).join('')}</div></div><div class='card'><h2>Titles</h2><div class='shop'>${TIS.map(a=>card(a[0],'🏷️',a[1],a[2],'ti')).join('')}</div></div><div class='card'><h2>Colour themes</h2><div class='shop'>${THS.map(a=>card(a[0],'',a[1],a[3],'th',a[2])).join('')}</div></div>`,1)}
 function shopAct(id){const ty=id.slice(0,2),it=[...AVS,...TIS,...THS].find(x=>x[0]==id);if(!it)return;const pr=ty=='th'?it[3]:ty=='av'?it[3]:it[2];if(!PF.own.includes(id)){if(PF.coins<pr)return;PF.coins-=pr;PF.own.push(id)}PF.eq[ty]=id;pfSv();menu('shop')}
 /* online rooms */
-const rpub=()=>({code:ROOM.code,vis:ROOM.vis,hn:ROOM.hn,hid:OID,st:ROOM.st,n:ROOM.n||1,pk:ROOM.pk||'',mx:ROOM.mx||8,t:Date.now(),live:ROOM.live||null,res:ROOM.res||'',kz:ROOM.kz?1:0,kq:ROOM.kq?1:0,kzs:ROOM.kzs||null});
+const rpub=()=>({code:ROOM.code,vis:ROOM.vis,hn:ROOM.hn,hid:OID,st:ROOM.st,n:ROOM.n||1,pk:ROOM.pk||'',mx:ROOM.mx||8,t:Date.now(),live:ROOM.live||null,res:ROOM.res||'',kz:ROOM.kz?1:0,kq:ROOM.kq?1:0,tc:ROOM.tc||'',kzs:ROOM.kzs||null});
 const myP=()=>({n:PF.name||'Player',av:PF.eq.av,fr:PF.eq.fr||'fr_none',t:Date.now()});
 function onote(m){ONOTE=m;const e=document.getElementById('onote');if(e)e.textContent=m}
 async function mOnline(){if(ROOM)return menu('room');mw(`<h2>Online game</h2>${mhead()}<div class='card'><h2>Host a game</h2><div class='seg'><button class='${OVIS=='public'?'':'g'}' onclick='OVIS="public";menu("online")'>🌐 Public</button><button class='${OVIS=='private'?'':'g'}' onclick='OVIS="private";menu("online")'>🔒 Private</button></div><div class='mut sm'>${OVIS=='public'?'Anyone can see it in the list and join.':'Only people with the room code can join.'}</div><button class='big' style='margin-top:10px' onclick='createRoom()'>Create room</button></div><div class='card'><h2>Join with a code</h2><div class='row'><input id='jc' maxlength='5' placeholder='Room code' style='text-transform:uppercase'><button style='flex:0 0 auto' onclick='joinRoom(document.getElementById("jc").value)'>Join</button></div></div><div class='card'><h2>Public games</h2><div id='publ' class='mut'>Looking for games…</div></div><div id='onote' class='onote'>${esc(ONOTE)}</div>`,'play');ONOTE='';
@@ -737,7 +737,7 @@ async function joinRoom(code){const d=await onlineInit();if(!d)return onote('Onl
  try{const s=await d.doc('rooms/'+code).get();if(!s.exists)return onote('No room with that code.');const r=s.data()||{};if(r.st!='lobby'&&r.hid!=OID)return onote('That game has already started.');if((r.n||0)>=(r.mx||8)&&r.hid!=OID)return onote('That room is full.');
   if(!PF.name){PF.name='Player';pfSv()}
   try{await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){return onote('Could not join. The page owner may need to give you Contributor access.')}
-  ROOM={code,host:r.hid==OID?1:0,vis:r.vis,hn:r.hn,st:r.st,n:r.n||1,pk:r.pk||'',mx:r.mx||8,res:r.res||'',live:r.live||null,kz:r.kz||0,kq:r.kq||0,kzs:r.kzs||null};menu('room')}catch(e){onote('Could not join that room.')}}
+  ROOM={code,host:r.hid==OID?1:0,vis:r.vis,hn:r.hn,st:r.st,n:r.n||1,pk:r.pk||'',mx:r.mx||8,res:r.res||'',live:r.live||null,kz:r.kz||0,kq:r.kq||0,tc:r.tc||'',kzs:r.kzs||null};menu('room')}catch(e){onote('Could not join that room.')}}
 function roomHtml(){const r=ROOM,lobby=r.st=='lobby',ps=RPL.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0));
  let h=`<h2>${r.vis=='private'?'🔒 Private':'🌐 Public'} room</h2><div class='mcode'>${esc(r.code)}</div><div class='mut sm' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div>`;
  if(lobby)h+=`<div class='card'><h2>Players (${ps.length}/8)</h2>${ps.map(p=>`<div class='mrow'><span class='e'>${esc(p.av||'🙂')}</span><div class='t'><b>${esc(p.n||'Player')}</b></div></div>`).join('')||'<div class="mut">Waiting…</div>'}${r.host?`<button class='big' style='margin-top:10px' onclick='roomStart()' ${ps.length<2?'disabled':''}>${ps.length<2?'Waiting for players…':'Start game'}</button>`:`<div class='mut' style='margin-top:10px'>Waiting for the host to start the game…</div>`}</div>`;
@@ -2294,15 +2294,16 @@ window.dcTopAns=function(ev){if(ev)ev.preventDefault();if(!DC||!DC.active||DC.g!
 
 /* chest */
 const CHEST=`<svg class='chest' id='chst' viewBox='0 0 200 170' onclick='dcOpen()'><defs><linearGradient id='chG' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#c8892a'/><stop offset='1' stop-color='#6b3f10'/></linearGradient><linearGradient id='chL' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#e0a23c'/><stop offset='1' stop-color='#8a5416'/></linearGradient></defs><ellipse cx='100' cy='160' rx='80' ry='8' fill='rgba(0,0,0,.35)'/><rect x='24' y='74' width='152' height='80' rx='8' fill='url(#chG)' stroke='#3a2008' stroke-width='4'/><path d='M24 78Q24 28 100 28T176 78Z' fill='url(#chL)' stroke='#3a2008' stroke-width='4'/><rect x='20' y='72' width='160' height='12' rx='4' fill='#ffc83d' stroke='#3a2008' stroke-width='3'/><rect x='84' y='62' width='32' height='40' rx='6' fill='#ffd45a' stroke='#3a2008' stroke-width='4'/><circle cx='100' cy='80' r='6' fill='#3a2008'/><path d='M58 28V154M142 28V154' stroke='#3a2008' stroke-width='5' opacity='.45'/></svg>`;
-window.chestRoll=function(){const owned=new Set(PF.own||[]),TY=['fr','bn','th','ti','nm'];
+window.chestRoll=function(th){th=th||[1,3,8,18];const owned=new Set(PF.own||[]),TY=['fr','bn','th','ti','nm'];
  const tryPool=(ty,r)=>(CAT[ty]||[]).filter(i=>i.p>0&&!i.rq&&i.r==r&&!owned.has(i.id));
- const rar=()=>{const r=Math.random()*100;return r<1?'mythic':r<3?'legendary':r<8?'epic':r<18?'rare':'common'},ORDR=['mythic','legendary','epic','rare','common'];
+ const rar=()=>{const r=Math.random()*100;return r<th[0]?'mythic':r<th[1]?'legendary':r<th[2]?'epic':r<th[3]?'rare':'common'},ORDR=['mythic','legendary','epic','rare','common'];
  const r0=rar();let ty0='av';if(Math.random()>=.05){const ok=TY.filter(t=>tryPool(t,r0).length);ty0=ok.length?ok[rnd(ok.length)]:TY[rnd(TY.length)]}else if(!tryPool('av',r0).length){const ok=TY.filter(t=>tryPool(t,r0).length);if(ok.length)ty0=ok[rnd(ok.length)]}
   let p=tryPool(ty0,r0),ty=ty0;
  if(!p.length){const k=ORDR.indexOf(r0);for(let d=1;d<5&&!p.length;d++){[k+d,k-d].forEach(j=>{if(!p.length&&j>=0&&j<5)p=tryPool(ty0,ORDR[j])})}}
  if(!p.length){const alt=['av'].concat(TY).filter(t=>t!=ty0);for(const t of alt){for(const r of ORDR){const q=tryPool(t,r);if(q.length){p=q;ty=t;break}}if(p.length)break}}
  return p.length?{it:p[rnd(p.length)],ty}:null};
 const prevItem=(ty,it)=>ty=='av'?avSvg(it.id,96,'fr_none'):ty=='fr'?avSvg(eqIt('av').id,96,it.id):ty=='bn'?`<div class='bnp ${it.id}' style='width:220px;margin:0 auto'></div>`:ty=='th'?`<div class='thp' style='--c:${it.c};margin:0 auto'></div>`:ty=='nm'?`<b class='nmx ${it.id}' style='font-size:28px'>${esc(PF.name||'Player')}</b>`:`<span class='chip' style='--rc:${RAR[it.r][1]};font-size:18px'>${esc(it.n)}</span>`;
+window.__CHEST=CHEST;window.prevItem=prevItem;
 window.dcChest=function(){const s=dcState();if(!s||s.s!='w'||s.ch)return dcDone();
  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Your chest</div>${CHEST}<div class='note' style='text-align:center' id='chn'>Tap the chest to open it.</div>`,'play')};
 window.dcOpen=function(){const s=dcState();if(!s||s.s!='w'||s.ch||DC&&DC.opening)return;DC=DC||{};DC.opening=1;const c=document.getElementById('chst');if(c)c.classList.add('sh');
@@ -2414,7 +2415,7 @@ function mKz(){if(ROOM&&ROOM.kz)return menu('room');if(ROOM)return menu('room');
  <div class='sh'>Public games</div><div class='pn' id='publ'><div class='note'>Looking for games...</div></div><div id='onote' class='onote'>${esc(ONOTE)}</div>`,'play');ONOTE='';
  onlineInit().then(d=>{if(MV!='kreyo')return;if(!d){const e=document.getElementById('publ');if(e)e.innerHTML=`<div class='note'>Online play is not available in this view.</div>`;return}kzList();clearInterval(RMT);RMT=setInterval(kzList,2000)})}
 window.kzVis=v=>{KZV=v;menu('kreyo')};
-async function kzList(){if(MV!='kreyo'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&!r.kq&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='kreyo')return;
+async function kzList(){if(MV!='kreyo'||!OD)return;const el=document.getElementById('publ');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&!r.kq&&!r.tn&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<60000);if(MV!='kreyo')return;
  el.innerHTML=rs.length?rs.map(r=>`<div class='row2'><span class='mi2' style='width:42px;height:42px;border-radius:12px'>${IC.globe}</span><div class='t'><b>${esc(String(r.hn||'Host'))}'s game</b><small>${r.n||1} of 4 players &middot; ${esc(String(r.code))}</small></div><button class='mb' onclick='joinRoom("${String(r.code).replace(/[^A-Z0-9]/g,'')}")'>Join</button></div>`).join(''):`<div class='note'>No public Kreyo games right now. Create one.</div>`}catch(e){el.innerHTML=`<div class='note'>Could not load the list.</div>`}}
 window.kzCreate=async function(){const d=await onlineInit();if(!d)return toast('Online play is not available here');
  if(/^Anonymous /.test(PF.name||'')){askName(()=>kzCreate());return}if(!PF.name){PF.name='Player';pfSv()}
@@ -2426,7 +2427,7 @@ let KQ=null;
 function kqBar(){let b=document.getElementById('kqbar');if(!KQ){if(b)b.remove();return}if(!b){b=document.createElement('div');b.id='kqbar';document.body.appendChild(b)}const s=Math.floor((Date.now()-KQ.t0)/1000);b.innerHTML=`<span class='sp'></span><span>Finding an opponent... ${s}s</span><button onclick='kzQuickCancel()'>Cancel</button>`}
 function kqEnd(){KQ=null;clearInterval(window.__kqi);kqBar()}
 window.kzQuickCancel=async function(){const h=ROOM&&ROOM.kq;kqEnd();try{if(h)await roomLeave();else menu('play')}catch(e){}};
-async function kqRooms(){const d=await onlineInit();const s=await d.collection('rooms').get();return s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&r.kq&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<2)}
+async function kqRooms(){const d=await onlineInit();const s=await d.collection('rooms').get();return s.docs.map(x=>x.data()).filter(r=>r&&r.kz&&r.kq&&!r.tc&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<2)}
 window.kzQuick=async function(){if(KQ)return;if(ROOM)return toast('Leave your current room first');
  const d=await onlineInit();if(!d)return toast('Online play is not available here');
  if(/^Anonymous /.test(PF.name||'')){askName(()=>kzQuick());return}if(!PF.name){PF.name='Player';pfSv()}
@@ -2446,7 +2447,7 @@ async function kqTick(){if(!KQ)return;if(!ROOM||!ROOM.host||ROOM.st!='lobby'||!R
 /* ---- lobby ---- */
 {const _rh=roomHtml;roomHtml=function(){const r=ROOM;if(!r||!r.kz||r.st!='lobby')return _rh.apply(this,arguments);
  const ps=RPL.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0));
- return `${r.kq?`<div class='sh'>Kreyo &middot; Quick match, 1 vs 1</div><div class='pn'><div class='note' style='text-align:center'>${ps.length<2?'Looking for an opponent...':'Opponent found.'}</div></div>`:`<div class='sh'>Kreyo &middot; ${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`}
+ return `${r.kq?`<div class='sh'>Kreyo &middot; ${r.tc?'Tournament match':'Quick match'}, 1 vs 1</div><div class='pn'><div class='note' style='text-align:center'>${ps.length<2?(r.tc?'Waiting for your opponent...':'Looking for an opponent...'):'Opponent found.'}</div></div>`:`<div class='sh'>Kreyo &middot; ${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`}
  <div class='sh'>Players (${ps.length} of ${r.kq?2:4})</div><div class='note' style='margin:0 4px 8px'>BankIt, then Categories, then Top 100. No voting. The winner takes all, plus the BankIt pot.</div><div class='pn'>${ps.map(p=>`<div class='row2'>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(p.n||'Player')}</b></div></div>`).join('')||`<div class='note'>Waiting...</div>`}</div>
  ${r.kq?`<div class='note' style='text-align:center'>${ps.length<2?'Waiting for an opponent...':'Starting...'}</div>`:r.host?`<button class='mb wide' onclick='roomStart()' ${ps.length<2?'disabled':''}>${ps.length<2?'Waiting for players...':'Start game'}</button>`:`<div class='note' style='text-align:center'>Waiting for the host to start the game...</div>`}
  <button class='mb2 wide' style='margin-top:12px' onclick='${r.kq?"kzQuickCancel()":"roomLeave()"}'>${r.kq?'Cancel':r.host?'Close room':'Leave room'}</button><div id='onote' class='onote'>${esc(ONOTE)}</div>`}}
@@ -2484,7 +2485,7 @@ async function kzToTop(){KZ.stage='top';KZ.q=Date.now()+9000;await kzMakeTO();aw
 async function kzFinish(){if(KZ.fin)return;KZ.q=Date.now()+9000;const z={s:'end',sc:KZ.sc};await kzPub(z);kzShowFinal(z);setTimeout(()=>{try{if(TO.on)toLeave()}catch(e){}},4000)}
 /* ---- everyone else follows ---- */
 async function kzPoll(){if(!KZ.on||!ROOM||!OD||KZ.pb)return;if(!ROOM.host&&!KZ.kicked&&!KZ.fin&&OGS&&OGS.kz&&((OGS.pl||[]).find(x=>x.id==OID)||{}).out){KZ.kicked=1;toast('You were removed for being idle');return kzExit()}KZ.pb=1;try{const s=await OD.doc('rooms/'+ROOM.code).get();
- if(!s.exists){if(!ROOM.host&&!KZ.fin){KZ.on=0;ROOM=null;ONOTE='The host closed the room.';menu('play')}KZ.pb=0;return}
+ if(!s.exists){if(!ROOM.host&&!KZ.fin){if(ROOM.tc){try{OD.doc('rooms/'+ROOM.tc+'/r/'+ROOM.code).set({w:OID,t:Date.now()})}catch(e){}}KZ.on=0;ROOM=null;ONOTE='The host closed the room.';menu('play')}KZ.pb=0;return}
  const z=(s.data()||{}).kzs;if(z){if(z.sc&&!ROOM.host)KZ.sc=Object.assign({},KZ.sc,z.sc);if(z.pot!=null&&!ROOM.host)KZ.pot=z.pot;if(z.id!=KZ.seen){KZ.seen=z.id;KZ.pend=z}}
  if(KZ.pend&&!ROOM.host)await kzFollow(KZ.pend)}catch(e){}KZ.pb=0}
 async function kzFollow(z){
@@ -2492,17 +2493,17 @@ async function kzFollow(z){
  else if(z.s=='top'){KZ.stage='top';if(TO.on&&TO.code==z.c){KZ.pend=null;return}KZ.q=Date.now()+8000;if(CT.on)ctLeave();await toJoin(z.c);if(TO.on&&TO.code==z.c)KZ.pend=null}
  else if(z.s=='end'){KZ.pend=null;KZ.q=Date.now()+9000;try{if(TO.on)toLeave();if(CT.on)ctLeave()}catch(e){}kzShowFinal(z)}}
 /* ---- final screen, payout ---- */
-function kzTable(sc){const T=Object.keys(sc).map(id=>Object.assign({id},sc[id])).map(x=>Object.assign(x,{raw:(x.bk||0)+(x.ct||0)+(x.tp||0)}));T.sort((a,b)=>(a.k||0)-(b.k||0)||b.raw-a.raw||(b.tp||0)-(a.tp||0)||(b.ct||0)-(a.ct||0));return T}
+function kzTable(sc){const T=Object.keys(sc).map(id=>Object.assign({id},sc[id])).map(x=>Object.assign(x,{raw:(x.bk||0)+(x.ct||0)+(x.tp||0)}));T.sort((a,b)=>(a.k||0)-(b.k||0)||b.raw-a.raw||(b.tp||0)-(a.tp||0)||(b.ct||0)-(a.ct||0)||(a.id<b.id?-1:1));return T}
 window.kzCalc=function(sc,me,pot){pot=pot||0;const T=kzTable(sc),sum=T.reduce((a,x)=>a+x.raw,0),w=T[0],m=T.find(x=>x.id==me);let gain=0;if(m)gain=m.k?0:Math.min(750,m.id==w.id?20+Math.floor(sum*.35)+pot:20+Math.floor(m.raw*.15));return{T,sum,w,gain,pot}};
 function kzShowFinal(z){if(KZ.fin)return;KZ.fin=1;KZ.on=1;clearInterval(KZ.lv);clearInterval(KZ.iv);try{ogStop()}catch(e){}
- const c=kzCalc(z.sc||{},OID,z.pot!=null?z.pot:KZ.pot),T=c.T,w=c.w;if(!w)return kzExit();
+ const c=kzCalc(z.sc||{},OID,z.pot!=null?z.pot:KZ.pot),T=c.T,w=c.w;if(!w)return kzExit();if(ROOM&&ROOM.tc)return tnReport(w,T,z);
  if(!KZ.paid){KZ.paid=1;if(c.gain){PF.coins+=c.gain;PF.kzg=(PF.kzg||0)+1;if(w.id==OID)PF.kzw=(PF.kzw||0)+1;try{pfSv()}catch(e){}KZ.gain=c.gain;toast('+'+c.gain+' coins')}}
  const others=c.sum-w.raw;
  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Winner</div><div class='pn' style='text-align:center'><div style='display:flex;justify-content:center'>${avSvg(w.av,84,w.fr)}</div><div class='mcode' style='letter-spacing:.04em;text-indent:0;font-size:30px;margin-top:8px'>${esc(String(w.n||'Player'))}${w.id==OID?' (you)':''}</div><div class='note'>Own score ${w.raw} + everyone else's ${others}</div><div style='font-size:44px;font-weight:900;color:#ffc83d'>${c.sum}</div>${c.pot?`<div class='note'>Plus the BankIt pot of <b>${c.pot}</b> coins</div>`:''}</div>
  <div class='sh'>Scores</div><div class='pn'>${T.map((p,i)=>`<div class='row2' style='${p.id==OID?'outline:2px solid var(--mc);border-radius:14px;padding:6px':''}'><b style='width:22px'>${i+1}</b>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(String(p.n||'Player'))}${p.id==OID?' (you)':''}</b><small>${p.k?'Removed for idling &middot; ':''}BankIt ${p.bk||0} &middot; Categories ${p.ct||0} &middot; Top 100 ${p.tp||0}</small></div><b>${i==0?c.sum:p.raw}</b></div>`).join('')}</div>
  ${KZ.gain?`<div class='note' style='text-align:center'>You earned <b>${KZ.gain}</b> coins${w.id==OID?' as the winner':''}.</div>`:''}
  <button class='mb wide' style='margin-top:12px' onclick='kzExit()'>Back to the menu</button>`,'play')}
-window.kzExit=async function(){const ho=ROOM&&ROOM.host;kqEnd();KZ.on=0;KZ.fin=0;KZ.q=0;clearInterval(KZ.iv);clearInterval(KZ.lv);clearInterval(KZ.pl);kzPill(0);try{if(TO.on)await toLeave()}catch(e){}try{if(CT.on)await ctLeave()}catch(e){}try{await roomLeave()}catch(e){menu('play')}};
+window.kzExit=async function(){const ho=ROOM&&ROOM.host,tcx=ROOM&&ROOM.tc;kqEnd();KZ.on=0;KZ.fin=0;KZ.q=0;clearInterval(KZ.iv);clearInterval(KZ.lv);clearInterval(KZ.pl);kzPill(0);try{if(TO.on)await toLeave()}catch(e){}try{if(CT.on)await ctLeave()}catch(e){}try{await roomLeave()}catch(e){menu('play')}if(tcx&&TN.on)menu('tourn')};
 /* ---- score pill ---- */
 function kzLive(){const c=KZ.sc[OID]||{},b=(c.bk||0),k=(c.ct||0),t=(c.tp||0);
  if(KZ.stage=='bank'){const p=OGS&&OGS.pl&&OGS.pl.find(x=>x.id==OID);return p?(p.kp||0):0}
@@ -2512,6 +2513,140 @@ function kzPill(on){let e=document.getElementById('kzpill');if(!on){if(e)e.remov
  const n={bank:1,cat:2,top:3}[KZ.stage]||1,nm={bank:'BankIt',cat:'Categories',top:'Top 100'}[KZ.stage]||'';e.textContent='Kreyo \u00b7 Round '+n+' of 3 \u00b7 '+nm+' \u00b7 You '+kzLive()}
 function kzPillUp(){clearInterval(KZ.pl);KZ.pl=setInterval(()=>{if(KZ.on&&!KZ.fin)kzPill(1);else kzPill(0)},700)}
 {const st=document.createElement('style');st.textContent=`#kqbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#10131f;border:1.5px solid #ffc83d;color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}#kqbar button{border:0;border-radius:10px;padding:7px 12px;background:rgba(255,255,255,.14);color:#fff;font:700 13px system-ui,sans-serif}#kqbar .sp{width:16px;height:16px;border-radius:50%;border:3px solid rgba(255,200,61,.3);border-top-color:#ffc83d;animation:mspin .9s linear infinite}#kzpill{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);left:50%;transform:translateX(-50%);z-index:45;padding:7px 14px;border-radius:999px;background:rgba(9,11,24,.96);border:1px solid rgba(255,200,61,.55);color:#ffd98a;font:800 12px system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:none;max-width:68vw;overflow:hidden;text-overflow:ellipsis}`;document.head.appendChild(st)}
+/* ===== Tournaments: knockout brackets of Kreyo 1 vs 1 matches ===== */
+let TN={on:0};window.TNget=()=>TN;
+let TV='public';
+const TSIZES=[[4,5,'Bronze'],[6,8,'Silver'],[9,12,'Gold'],[13,16,'Diamond']];
+const TCOIN=n=>100+75*n;
+const TTIER=n=>n>=13?{k:'Diamond',c:'#6fe3ff',th:[8,22,50,85]}:n>=9?{k:'Gold',c:'#ffc83d',th:[4,12,32,65]}:n>=6?{k:'Silver',c:'#c9d2e6',th:[2,7,20,45]}:{k:'Bronze',c:'#d98a4a',th:[1,4,12,30]};
+const tshuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;const t=a[i];a[i]=a[j];a[j]=t}return a};
+const tPub=()=>({code:TN.code,vis:TN.vis,hn:TN.hn,hid:TN.hid||OID,st:TN.st,n:TN.n||1,mx:16,t:Date.now(),tn:1,kz:1,res:''});
+{const _m=menu;menu=function(v){TN.hold=0;if(v=='tourn'){MV=v;clearTimeout(RVT);clearInterval(RMT);mTn();try{menuFx()}catch(e){}return}return _m.apply(this,arguments)}}
+const rname=(B,i)=>{const left=B.R-i;return left==1?'Final':left==2?'Semi-finals':left==3?'Quarter-finals':'Round of '+Math.pow(2,left)};
+const tprize=n=>`${TCOIN(n)} coins and a ${TTIER(n).k} chest`;
+/* ---- entry screen ---- */
+function mTn(){
+ if(TN.on)return tnScreen();
+ const pend=PF.tnr?`<div class='sh'>Your prize</div><div class='pn'><div class='note'>You have a tournament chest waiting.</div><button class='mb wide' style='margin-top:10px' onclick='tnChest()'>Open it</button></div>`:'';
+ mwx(`<div class='brand'>${LOGO()}</div>${pcard()}<div class='hostbar' data-m='smile'>${HOSTSVG}<div class='mbub'>Knockout brackets. Win your Kreyo matches and the last player standing takes the chest.</div></div>${pend}
+ <div class='sh'>How it works</div><div class='pn'><div class='note'>4 to 16 players. Everyone is shuffled into a random bracket and plays 1 vs 1 Kreyo matches. Win to move on. If the bracket is uneven, some players get a bye into the next round. The host only starts it, so the tournament carries on even if the host leaves.</div></div>
+ <div class='sh'>Prizes for the winner</div><div class='pn'>${TSIZES.map(s=>`<div class='row2'><div class='t'><b>${s[0]} to ${s[1]} players</b><small>${TCOIN(s[0])} to ${TCOIN(s[1])} coins and a ${s[2]} chest</small></div></div>`).join('')}</div>
+ <div class='sh'>Create a tournament</div><div class='pn'><div class='seg2'><button class='${TV=='public'?'on':''}' onclick='tnVis("public")'>${IC.globe}Public</button><button class='${TV=='private'?'on':''}' onclick='tnVis("private")'>${IC.lock}Private</button></div><div class='note'>${TV=='public'?'Anyone can see it in the list and join.':'Only people with the code can join.'}</div><button class='mb wide' style='margin-top:12px' onclick='tnCreate()'>Create tournament</button></div>
+ <div class='sh'>Join with a code</div><div class='pn'><div class='frow'><input class='mi' id='tjc' maxlength='5' placeholder='Code' style='text-transform:uppercase'><button class='mb' onclick='tnJoin(document.getElementById("tjc").value)'>Join</button></div></div>
+ <div class='sh'>Public tournaments</div><div class='pn' id='tpubl'><div class='note'>Looking for tournaments...</div></div>`,'play');
+ onlineInit().then(d=>{if(MV!='tourn'||TN.on)return;if(!d){const e=document.getElementById('tpubl');if(e)e.innerHTML=`<div class='note'>Online play is not available in this view.</div>`;return}tnList();clearInterval(RMT);RMT=setInterval(tnList,2500)})}
+window.tnVis=v=>{TV=v;menu('tourn')};
+async function tnList(){if(MV!='tourn'||TN.on||!OD)return;const el=document.getElementById('tpubl');if(!el)return;try{const s=await OD.collection('rooms').get();const rs=s.docs.map(x=>x.data()).filter(r=>r&&r.tn&&r.vis=='public'&&r.st=='lobby'&&r.code&&Date.now()-(r.t||0)<25000);if(MV!='tourn'||TN.on)return;
+ el.innerHTML=rs.length?rs.map(r=>`<div class='row2'><div class='t'><b>${esc(String(r.hn||'Host'))}'s tournament</b><small>${r.n||1} of 16 players &middot; ${esc(String(r.code))}</small></div><button class='mb' onclick='tnJoin("${String(r.code).replace(/[^A-Z0-9]/g,'')}")'>Join</button></div>`).join(''):`<div class='note'>No public tournaments right now. Create one.</div>`}catch(e){el.innerHTML=`<div class='note'>Could not load the list.</div>`}}
+/* ---- create, join, leave ---- */
+window.tnCreate=async function(){const d=await onlineInit();if(!d)return toast('Online play is not available here');if(ROOM)return toast('Leave your current room first');
+ if(/^Anonymous /.test(PF.name||'')){askName(()=>tnCreate());return}if(!PF.name){PF.name='Player';pfSv()}
+ const code=gen();TN={on:1,code,host:1,hid:OID,vis:TV,hn:PF.name,st:'lobby',n:1,pl:[{id:OID,n:PF.name,av:myP().av,fr:myP().fr}],B:null,ent:'',cl:0,hbAt:Date.now(),hbv:0};
+ try{await d.doc('rooms/'+code).set(tPub());await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){TN={on:0};return toast('Could not create the tournament')}
+ tnStart();menu('tourn')};
+window.tnJoin=async function(code){const d=await onlineInit();if(!d)return toast('Online play is not available here');if(ROOM)return toast('Leave your current room first');
+ code=String(code||'').trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{5}$/.test(code))return toast('A code is 5 letters or digits.');
+ if(/^Anonymous /.test(PF.name||'')){askName(()=>tnJoin(code));return}if(!PF.name){PF.name='Player';pfSv()}
+ try{const s=await d.doc('rooms/'+code).get();if(!s.exists||!(s.data()||{}).tn)return toast('No tournament with that code.');const r=s.data();if(r.st!='lobby')return toast('That tournament has already started.');
+  const ps=await d.collection('rooms/'+code+'/p').get();if(ps.docs.length>=16&&!ps.docs.some(x=>x.id==OID))return toast('That tournament is full.');
+  await d.doc('rooms/'+code+'/p/'+OID).set(myP());
+  TN={on:1,code,host:0,hid:r.hid,vis:r.vis,hn:r.hn,st:'lobby',n:ps.docs.length+1,pl:[],B:null,ent:'',cl:0,hbAt:Date.now(),hbv:0};tnStart();menu('tourn')}catch(e){toast('Could not join that tournament')}};
+function tnStart(){clearInterval(TN.iv);TN.iv=setInterval(tnTick,1000);tnTick()}
+function tnEnd(msg){clearInterval(TN.iv);clearInterval(TN.mi);TN={on:0};if(msg)toast(msg);if(MV=='tourn')menu('tourn')}
+window.tnLeave=async function(){if(!TN.on)return;const d=OD,c=TN.code,host=TN.host,st=TN.st;
+ try{if(st=='lobby'){if(host){await Promise.all(TN.pl.map(p=>d.doc('rooms/'+c+'/p/'+p.id).delete().catch(()=>{})));await d.doc('rooms/'+c).delete()}else await d.doc('rooms/'+c+'/p/'+OID).delete()}}catch(e){}
+ tnEnd();menu('play')};
+window.tnBegin=async function(){if(!TN.on||!TN.host||TN.st!='lobby'||TN.pl.length<4)return;const d=OD,c=TN.code;
+ const pl=tshuf(TN.pl.slice(0,16).map(p=>({id:p.id,n:String(p.n||'Player').slice(0,22),av:p.av||'av_owl',fr:p.fr||'fr_none'})));const n=pl.length;let size=4;while(size<n)size*=2;const byes=size-n;
+ const first=[];for(let i=0;i<byes;i++)first.push({a:pl[i].id,b:null});for(let i=byes;i<n;i+=2)first.push({a:pl[i].id,b:pl[i+1].id});tshuf(first);
+ first.forEach(m=>{m.c=m.b?gen():'';m.w=m.b?null:m.a;m.t0=Date.now()});
+ const B={n,size,R:Math.round(Math.log2(size)),r:0,rounds:[first],ph:'play',win:null,names:{},hb:Date.now()};pl.forEach(p=>{B.names[p.id]={n:p.n,av:p.av,fr:p.fr}});
+ TN.B=B;TN.st='play';TN.n=n;try{await d.doc('rooms/'+c+'/g/b').set(B);await d.doc('rooms/'+c).set(tPub())}catch(e){toast('Could not start the tournament')}
+ tnAfter()};
+/* ---- everyone: poll the tournament ---- */
+async function tnTick(){if(!TN.on||TN.busy||!OD)return;TN.busy=1;const code=TN.code;try{const d=OD;
+ const rs=await d.doc('rooms/'+code).get();if(!TN.on||TN.code!=code)return;
+ if(!rs.exists){TN.busy=0;if(TN.st!='over')tnEnd(TN.st=='lobby'&&!TN.host?'The host closed the tournament.':'The tournament was closed.');return}
+ const r=rs.data()||{};if(r.st)TN.st=r.st;
+ if(TN.st=='lobby'){const ps=await d.collection('rooms/'+code+'/p').get();TN.pl=ps.docs.map(x=>Object.assign({id:x.id},x.data()));TN.n=TN.pl.length;
+  if(TN.host){if(!TN.hw||Date.now()-TN.hw>4000){TN.hw=Date.now();await d.doc('rooms/'+code).set(tPub())}}
+  else if(!TN.pl.some(p=>p.id==OID)&&Date.now()-TN.hbAt>4000){TN.busy=0;tnEnd('You are no longer in that tournament.');return}}
+ else{const b=await d.doc('rooms/'+code+'/g/b').get();if(b.exists)TN.B=b.data();
+  if(TN.B&&TN.B.ph=='play')await tnHost()}
+ await tnAfter()}catch(e){}TN.busy=0}
+async function tnAfter(){try{tnMine();tnClaim();tnRender()}catch(e){}}
+/* ---- any player: advance the bracket (results are final, codes are deterministic, so several players can do it at once) ---- */
+const dgen=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let o='';for(let i=0;i<5;i++){o+=A[h%A.length];h=(Math.imul(h,1103515245)+12345)>>>0}return o};
+async function tnHost(){const B=TN.B,d=OD,c=TN.code;if(!B||B.ph!='play')return;let ch=false;const rd=B.rounds[B.r];const res={};
+ try{const s=await d.collection('rooms/'+c+'/r').get();s.docs.forEach(x=>{res[x.id]=x.data()})}catch(e){}
+ for(const m of rd){if(m.w)continue;const x=res[m.c];
+  if(x&&(x.w==m.a||x.w==m.b)){m.w=x.w;ch=true;continue}
+  const age=Date.now()-m.t0;
+  if(age>120000){let st='',pa=0,pb=0,ok=1;try{const rr=await d.doc('rooms/'+m.c).get();if(rr.exists)st=(rr.data()||{}).st||'';const pp=await d.collection('rooms/'+m.c+'/p').get();pp.docs.forEach(q=>{if(q.id==m.a)pa=1;if(q.id==m.b)pb=1})}catch(e){ok=0}
+   if(!ok)continue;
+   if(st!='play'){m.w=pa&&!pb?m.a:pb&&!pa?m.b:(m.c.charCodeAt(0)%2?m.a:m.b);ch=true}
+   else if(age>1500000){m.w=m.a;ch=true}}}
+ if(rd.every(m=>m.w)){ch=true;
+  if(B.r>=B.R-1){B.ph='over';B.win=rd[0].w;TN.st='over';try{await d.doc('rooms/'+c).set(Object.assign(tPub(),{st:'over'}))}catch(e){}}
+  else{const nx=[];for(let i=0;i<rd.length;i+=2)nx.push({a:rd[i].w,b:rd[i+1].w,c:dgen(c+':'+(B.r+1)+':'+(i/2)),w:null,t0:Date.now()});B.rounds.push(nx);B.r++}}
+ if(ch){B.hb=Date.now();try{await d.doc('rooms/'+c+'/g/b').set(B)}catch(e){}}}
+/* ---- everyone: get into my match ---- */
+function tnMine(){const B=TN.B;if(!B)return;
+ if(ROOM&&ROOM.tc==TN.code&&ROOM.st=='lobby'){const done=B.rounds.flat().find(m=>m.c==ROOM.code&&m.w);if(done&&!KZ.on){toast(done.w==OID?'Your opponent did not show up. You advance.':'This match was decided.');clearInterval(TN.mi);roomLeave().then(()=>menu('tourn'));return}}
+ if(B.ph!='play')return;const m=(B.rounds[B.r]||[]).find(x=>x.b&&!x.w&&(x.a==OID||x.b==OID));TN.my=m||null;if(!m)return;
+ if(ROOM){if(ROOM.tc==TN.code&&ROOM.code!=m.c&&KZ.fin){if(!TN.pf)TN.pf=Date.now();if(Date.now()-TN.pf>6000){TN.pf=0;kzExit()}}return}
+ if(TN.ent==m.c)return;
+ if(m.a==OID)return tnMake(m);
+ TN.wj=1;OD.doc('rooms/'+m.c).get().then(s=>{if(TN.ent==m.c||ROOM)return;const r=s.exists&&s.data();if(r&&r.st=='lobby'&&(r.n||1)<2){TN.ent=m.c;joinRoom(m.c)}}).catch(()=>{})}
+async function tnMake(m){TN.ent=m.c;ROOM={code:m.c,host:1,vis:'private',hn:PF.name,st:'lobby',n:1,pk:'__mix',mx:2,kz:1,kq:1,tc:TN.code,kzs:null};RPL=[];
+ try{await OD.doc('rooms/'+m.c).set(rpub());await OD.doc('rooms/'+m.c+'/p/'+OID).set(myP())}catch(e){ROOM=null;TN.ent='';return}
+ menu('room');clearInterval(TN.mi);TN.mi=setInterval(tnMatchTick,700)}
+async function tnMatchTick(){if(!ROOM||!ROOM.tc||!ROOM.host||ROOM.st!='lobby'){clearInterval(TN.mi);return}if(TN.mb)return;TN.mb=1;
+ try{const ps=await OD.collection('rooms/'+ROOM.code+'/p').get();const l=ps.docs.map(x=>Object.assign({id:x.id},x.data()));if(!l.some(p=>p.id==OID)){await OD.doc('rooms/'+ROOM.code+'/p/'+OID).set(myP());l.unshift(Object.assign({id:OID},myP()))}RPL=l;
+  if(l.length>=2){ROOM.n=l.length;clearInterval(TN.mi);await roomStart()}}catch(e){}TN.mb=0}
+window.tnGo=function(){if(ROOM)return menu('room');TN.ent='';tnMine()};
+/* ---- a match finished ---- */
+function tnReport(w,T,z){const tc=ROOM.tc,mc=ROOM.code,me=w.id==OID;
+ const rep=()=>{try{OD.doc('rooms/'+tc+'/r/'+mc).set({w:w.id,t:Date.now()}).catch(()=>{})}catch(e){}};rep();setTimeout(rep,2500);setTimeout(rep,6000);
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Match result</div><div class='pn' style='text-align:center'><div style='display:flex;justify-content:center'>${avSvg(w.av,84,w.fr)}</div><div class='mcode' style='letter-spacing:.04em;text-indent:0;font-size:28px;margin-top:8px'>${esc(String(w.n||'Player'))}${me?' (you)':''}</div><div class='note'>${me?'You advance to the next round.':'You are out of the tournament.'}</div></div>
+ <div class='sh'>Scores</div><div class='pn'>${T.map((p,i)=>`<div class='row2'><b style='width:22px'>${i+1}</b>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(String(p.n||'Player'))}${p.id==OID?' (you)':''}</b><small>${p.k?'Removed for idling &middot; ':''}BankIt ${p.bk||0} &middot; Categories ${p.ct||0} &middot; Top 100 ${p.tp||0}</small></div><b>${p.raw}</b></div>`).join('')}</div>
+ <button class='mb wide' style='margin-top:12px' onclick='kzExit()'>Back to the tournament</button>`,'play')}
+/* ---- the champion's reward ---- */
+function tnClaim(){const B=TN.B;if(!B||B.ph!='over'||B.win!=OID||TN.cl)return;TN.cl=1;
+ if((PF.tnc||[]).includes(TN.code))return;
+ const t=TTIER(B.n),coins=TCOIN(B.n);const r=window.chestRoll(t.th);let it=null,ty='',extra=0;
+ PF.coins+=coins;if(r){it=r.it;ty=r.ty;if(!PF.own.includes(it.id))PF.own.push(it.id)}else{extra=500;PF.coins+=extra}
+ PF.tnc=(PF.tnc||[]).concat(TN.code).slice(-30);PF.tnw=(PF.tnw||0)+1;PF.tnr={code:TN.code,coins:coins+extra,it:it?it.id:'',ty,tier:t.k};try{pfSv()}catch(e){}toast('You won the tournament!')}
+window.tnChest=function(){if(!PF.tnr)return menu('tourn');const t=PF.tnr;TN.hold=1;
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>${esc(t.tier)} chest</div>${String(window.__CHEST).replace('dcOpen()','tnOpen()')}<div class='note' style='text-align:center' id='chn'>Tap the chest to open it. You also earned ${t.coins} coins.</div>`,'play')};
+window.tnOpen=function(){const t=PF.tnr;if(!t||TN.op)return;TN.op=1;const c=document.getElementById('chst');if(c)c.classList.add('sh');
+ setTimeout(()=>{TN.op=0;const it=t.it?((CAT[t.ty]||[]).find(i=>i.id==t.it)||null):null;PF.tnr=null;try{pfSv()}catch(e){}
+  const rc=it?(RAR[it.r]||RAR.common):['Coins','#ffc83d'],tn={av:'Avatar',fr:'Frame',bn:'Banner',th:'Theme',ti:'Title',nm:'Name style'};
+  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>You got</div><div class='chrev' style='--rc:${rc[1]}'>${it?`<div style='margin-bottom:10px'>${window.prevItem(t.ty,it)}</div><div style='font-size:22px;font-weight:900'>${esc(it.n)}</div><div style='color:${rc[1]};font-weight:800;margin-top:4px'>${rc[0]} ${tn[t.ty]}</div>`:`<div style='font-size:44px'>+500</div><div style='font-weight:800'>extra coins (you own everything else!)</div>`}<div class='note' style='margin-top:10px'>Plus ${t.coins-(it?0:500)} coins</div></div>${it?`<button class='mb wide' style='margin-top:12px' onclick='custEq("${it.id}")'>Equip it</button>`:''}<button class='mb2 wide' style='margin-top:10px' onclick='menu("play")'>Back to games</button>`,'play')},900)};
+/* ---- tournament screen ---- */
+function tnSig(){const B=TN.B;return JSON.stringify([TN.st,TN.pl.map(p=>p.id),B&&[B.r,B.ph,B.win,B.rounds.map(r=>r.map(m=>m.w||''))],!!ROOM,PF.tnr&&1])}
+function tnRender(){if(MV!='tourn'||!TN.on||TN.hold)return;const s=tnSig();if(s==TN.sig)return;TN.sig=s;tnScreen()}
+function tnScreen(){TN.sig=tnSig();const B=TN.B;
+ if(TN.st=='lobby'){const ps=TN.pl.slice().sort((a,b)=>(a.id==OID?-1:b.id==OID?1:0)),n=ps.length;
+  return mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Tournament &middot; ${TN.vis=='private'?'Private':'Public'}</div><div class='pn'><div class='mcode'>${esc(TN.code)}</div><div class='note' style='text-align:center'>${TN.host?'Share this code with your friends.':esc(String(TN.hn||'The host'))+' is hosting.'}</div></div>
+  <div class='sh'>Players (${n} of 16)</div><div class='note' style='margin:0 4px 8px'>Needs at least 4 players. With ${Math.max(n,4)} players the winner gets ${tprize(Math.max(n,4))}.</div><div class='pn'>${ps.map(p=>`<div class='row2'>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(p.n||'Player')}${p.id==OID?' (you)':''}</b></div></div>`).join('')}</div>
+  ${TN.host?`<button class='mb wide' onclick='tnBegin()' ${n<4?'disabled':''}>${n<4?'Waiting for players ('+n+' of 4)...':'Start tournament'}</button>`:`<div class='note' style='text-align:center'>Waiting for the host to start...</div>`}
+  <button class='mb2 wide' style='margin-top:12px' onclick='tnLeave()'>${TN.host?'Close tournament':'Leave'}</button>`,'play')}
+ if(!B)return mwx(`<div class='brand'>${LOGO()}</div><div class='note' style='text-align:center'>Loading the bracket...</div>`,'play');
+ const nm=id=>id?esc(String((B.names[id]||{}).n||'Player'))+(id==OID?' (you)':''):'TBD';
+ let out=-1;B.rounds.forEach((r,i)=>r.forEach(m=>{if(m.w&&m.w!=OID&&(m.a==OID||m.b==OID)&&out<0)out=i}));
+ const inT=B.rounds[0].some(m=>m.a==OID||m.b==OID);
+ let top='';
+ if(B.ph=='over'){const w=B.names[B.win]||{};top=`<div class='sh'>Champion</div><div class='pn' style='text-align:center'><div style='display:flex;justify-content:center'>${avSvg(w.av,84,w.fr)}</div><div class='mcode' style='letter-spacing:.04em;text-indent:0;font-size:28px;margin-top:8px'>${esc(String(w.n||'Player'))}${B.win==OID?' (you)':''}</div><div class='note'>Prize: ${tprize(B.n)}</div>${B.win==OID&&PF.tnr?`<button class='mb wide' style='margin-top:10px' onclick='tnChest()'>Open your chest</button>`:''}</div>`}
+ else if(!inT)top=`<div class='note' style='margin:0 4px 10px'>You are watching this tournament.</div>`;
+ else if(out>=0)top=`<div class='sh'>Knocked out</div><div class='note' style='margin:0 4px 10px'>You went out in the ${rname(B,out).toLowerCase()}. You can keep watching the bracket.</div>`;
+ else{const m=TN.my;top=m?`<div class='sh'>Your match &middot; ${rname(B,B.r)}</div><div class='pn'><div class='row2'><div class='t'><b>${nm(m.a)} vs ${nm(m.b)}</b><small>${ROOM?'Your match is open.':'Opening your match...'}</small></div><button class='mb' onclick='tnGo()'>${ROOM?'Open':'Retry'}</button></div></div>`:`<div class='sh'>You are through</div><div class='note' style='margin:0 4px 10px'>Waiting for the other matches in the ${rname(B,B.r).toLowerCase()} to finish.</div>`}
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Tournament &middot; ${B.n} players</div><div class='note' style='margin:0 4px 8px'>Prize for the winner: ${tprize(B.n)}.</div>${top}
+ ${B.rounds.map((r,i)=>`<div class='sh'>${rname(B,i)}</div><div class='pn'>${r.map(m=>`<div class='row2'><div class='t'><b style='${m.w==m.a?'color:#c8ff3d':''}'>${nm(m.a)}</b><small>${m.b?`vs <span style='${m.w==m.b?'color:#c8ff3d;font-weight:800':''}'>${nm(m.b)}</span>`:'bye'}</small></div><small>${m.w&&m.b?'Done':m.b?'Playing':''}</small></div>`).join('')}</div>`).join('')}
+ <button class='mb2 wide' style='margin-top:12px' onclick='${B.ph=='over'||out>=0||!inT?"tnLeave()":"menu(\"play\")"}'>${B.ph=='over'||out>=0||!inT?'Leave tournament':'Back to games'}</button>`,'play')}
+/* ---- Play tab card ---- */
+{const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);const gs=document.querySelectorAll('#mm .gcard'),g=gs[gs.length-1];if(g)g.insertAdjacentHTML('afterend',`<button class='gcard bk' onclick='menu("tourn")'><span class='gl' style='display:flex;align-items:center;justify-content:center;font-size:58px'>&#127942;</span><span class='gr'><span class='gt2'><b>Tournaments</b><small>${TN.on?'You are in a tournament. Tap to return.':'Knockout brackets of 4 to 16 players. Win a chest and coins.'}</small></span>${IC.chev}</span></button>`)}}
+
 /* ---- Play tab card ---- */
 {const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);const g=document.querySelector('#mm .gcard');if(g)g.insertAdjacentHTML('beforebegin',`<button class='gcard bk' onclick='menu("kreyo")'><span class='gl'>${LOGO()}</span><span class='gr'><span class='gt2'><b>Kreyo</b><small>The full game: BankIt, Categories and Top 100 in one match. 2 to 4 players online. The winner takes all.</small></span>${IC.chev}</span></button>`)}}
 }
