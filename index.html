@@ -2618,11 +2618,11 @@ function tnClaim(){const B=TN.B;if(!B||B.ph!='over'||B.win!=OID||TN.cl)return;TN
  PF.coins+=coins;if(r){it=r.it;ty=r.ty;if(!PF.own.includes(it.id))PF.own.push(it.id)}else{extra=500;PF.coins+=extra}
  PF.tnc=(PF.tnc||[]).concat(TN.code).slice(-30);PF.tnw=(PF.tnw||0)+1;PF.tnr={code:TN.code,coins:coins+extra,it:it?it.id:'',ty,tier:t.k};try{pfSv()}catch(e){}toast('You won the tournament!')}
 window.tnChest=function(){if(!PF.tnr)return menu('tourn');const t=PF.tnr;TN.hold=1;
- mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>${esc(t.tier)} chest</div>${String(window.__CHEST).replace('dcOpen()','tnOpen()')}<div class='note' style='text-align:center' id='chn'>Tap the chest to open it. You also earned ${t.coins} coins.</div>`,'play')};
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>${esc(t.tier)} chest</div>${String(window.__CHEST).replace('dcOpen()','tnOpen()')}<div class='note' style='text-align:center' id='chn'>Tap the chest to open it.${t.code?' You also earned '+t.coins+' coins.':''}</div>`,'play')};
 window.tnOpen=function(){const t=PF.tnr;if(!t||TN.op)return;TN.op=1;const c=document.getElementById('chst');if(c)c.classList.add('sh');
  setTimeout(()=>{TN.op=0;const it=t.it?((CAT[t.ty]||[]).find(i=>i.id==t.it)||null):null;PF.tnr=null;try{pfSv()}catch(e){}
   const rc=it?(RAR[it.r]||RAR.common):['Coins','#ffc83d'],tn={av:'Avatar',fr:'Frame',bn:'Banner',th:'Theme',ti:'Title',nm:'Name style'};
-  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>You got</div><div class='chrev' style='--rc:${rc[1]}'>${it?`<div style='margin-bottom:10px'>${window.prevItem(t.ty,it)}</div><div style='font-size:22px;font-weight:900'>${esc(it.n)}</div><div style='color:${rc[1]};font-weight:800;margin-top:4px'>${rc[0]} ${tn[t.ty]}</div>`:`<div style='font-size:44px'>+500</div><div style='font-weight:800'>extra coins (you own everything else!)</div>`}<div class='note' style='margin-top:10px'>Plus ${t.coins-(it?0:500)} coins</div></div>${it?`<button class='mb wide' style='margin-top:12px' onclick='custEq("${it.id}")'>Equip it</button>`:''}<button class='mb2 wide' style='margin-top:10px' onclick='menu("play")'>Back to games</button>`,'play')},900)};
+  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>You got</div><div class='chrev' style='--rc:${rc[1]}'>${it?`<div style='margin-bottom:10px'>${window.prevItem(t.ty,it)}</div><div style='font-size:22px;font-weight:900'>${esc(it.n)}</div><div style='color:${rc[1]};font-weight:800;margin-top:4px'>${rc[0]} ${tn[t.ty]}</div>`:`<div style='font-size:44px'>+500</div><div style='font-weight:800'>extra coins (you own everything else!)</div>`}${t.coins-(it?0:500)>0?`<div class='note' style='margin-top:10px'>Plus ${t.coins-(it?0:500)} coins</div>`:''}</div>${it?`<button class='mb wide' style='margin-top:12px' onclick='custEq("${it.id}")'>Equip it</button>`:''}<button class='mb2 wide' style='margin-top:10px' onclick='menu("play")'>Back to games</button>`,'play')},900)};
 /* ---- tournament screen ---- */
 function tnSig(){const B=TN.B;return JSON.stringify([TN.st,TN.pl.map(p=>p.id),B&&[B.r,B.ph,B.win,B.rounds.map(r=>r.map(m=>m.w||''))],!!ROOM,PF.tnr&&1])}
 function tnRender(){if(MV!='tourn'||!TN.on||TN.hold)return;const s=tnSig();if(s==TN.sig)return;TN.sig=s;tnScreen()}
@@ -2644,6 +2644,25 @@ function tnScreen(){TN.sig=tnSig();const B=TN.B;
  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Tournament &middot; ${B.n} players</div><div class='note' style='margin:0 4px 8px'>Prize for the winner: ${tprize(B.n)}.</div>${top}
  ${B.rounds.map((r,i)=>`<div class='sh'>${rname(B,i)}</div><div class='pn'>${r.map(m=>`<div class='row2'><div class='t'><b style='${m.w==m.a?'color:#c8ff3d':''}'>${nm(m.a)}</b><small>${m.b?`vs <span style='${m.w==m.b?'color:#c8ff3d;font-weight:800':''}'>${nm(m.b)}</span>`:'bye'}</small></div><small>${m.w&&m.b?'Done':m.b?'Playing':''}</small></div>`).join('')}</div>`).join('')}
  <button class='mb2 wide' style='margin-top:12px' onclick='${B.ph=='over'||out>=0||!inT?"tnLeave()":"menu(\"play\")"}'>${B.ph=='over'||out>=0||!inT?'Leave tournament':'Back to games'}</button>`,'play')}
+/* ===== chests: inventory, gifts from the host, opening ===== */
+const CHT={std:{k:'Standard',th:[1,3,8,18],c:'#e0a23c'},bronze:{k:'Bronze',th:[1,4,12,30],c:'#d98a4a'},silver:{k:'Silver',th:[2,7,20,45],c:'#c9d2e6'},gold:{k:'Gold',th:[4,12,32,65],c:'#ffc83d'},diamond:{k:'Diamond',th:[8,22,50,85],c:'#6fe3ff'}};
+window.CHT=CHT;
+const chN=()=>Object.keys(CHT).reduce((a,k)=>a+((PF.ch||{})[k]||0),0);
+window.chAdd=function(t,n){n=Math.floor(Number(n));if(!CHT[t]||!(n>=1))return;PF.ch=Object.assign({},PF.ch||{});PF.ch[t]=(PF.ch[t]||0)+n;try{pfSv()}catch(e){}};
+let CHW=0;
+async function chWatch(){if(CHW)return;CHW=1;try{const d=await onlineInit();if(!d||!OID)return;
+ d.doc('bank/chests').onSnapshot(snap=>{try{if(!snap||!snap.exists||(snap.metadata&&snap.metadata.fromCache))return;const c=((snap.data()||{}).c||{})[OID];if(!c||typeof c!='object')return;const cl=Object.assign({},PF.chg||{}),got=[];
+  Object.keys(CHT).forEach(t=>{const tot=Math.floor(Number(c[t])||0),has=Math.floor(Number(cl[t])||0);if(tot>has&&tot-has<=1000){const add=tot-has;cl[t]=tot;chAdd(t,add);got.push(add+' '+CHT[t].k)}});
+  if(got.length){PF.chg=cl;try{pfSv()}catch(e){}kzToast('You received chests: '+got.join(', '));if(document.getElementById('mm')&&MV=='play')menu('play')}}catch(e){}},()=>{})}catch(e){}}
+{const _pl=pfLoad;pfLoad=async function(){try{await _pl.apply(this,arguments)}finally{chWatch()}}}
+window.chInv=function(){const list=Object.keys(CHT).filter(t=>((PF.ch||{})[t]||0)>0);
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Your chests</div><div class='pn'>${list.map(t=>`<div class='row2'><div class='t'><b style='color:${CHT[t].c}'>${CHT[t].k} chest</b><small>x${PF.ch[t]}</small></div><button class='mb' onclick='chOpen("${t}")'>Open</button></div>`).join('')||`<div class='note'>You have no chests. Win a tournament to earn one.</div>`}</div><div class='note' style='margin:8px 4px'>Bigger chests have better odds of rare items.</div><button class='mb2 wide' style='margin-top:12px' onclick='menu("play")'>Back to games</button>`,'play')};
+window.chOpen=function(t){if(PF.tnr)return tnChest();if(!CHT[t]||!((PF.ch||{})[t]>0))return;
+ PF.ch=Object.assign({},PF.ch);PF.ch[t]--;const r=window.chestRoll(CHT[t].th);let it='',ty='',coins=0;
+ if(r){it=r.it.id;ty=r.ty;if(!PF.own.includes(it))PF.own.push(it)}else{coins=500;PF.coins+=500}
+ PF.tnr={code:'',coins,it,ty,tier:CHT[t].k};try{pfSv()}catch(e){}tnChest()};
+{const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);if(chN()<1&&!PF.tnr)return;const gs=document.querySelectorAll('#mm .gcard'),g=gs[gs.length-1];if(g)g.insertAdjacentHTML('afterend',`<button class='gcard bk' onclick='chInv()'><span class='gl' style='display:flex;align-items:center;justify-content:center;font-size:58px'>&#127873;</span><span class='gr'><span class='gt2'><b>Your chests (${chN()+(PF.tnr?1:0)})</b><small>Open the chests you have won or been given.</small></span>${IC.chev}</span></button>`)}}
+
 /* ---- Play tab card ---- */
 {const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);const gs=document.querySelectorAll('#mm .gcard'),g=gs[gs.length-1];if(g)g.insertAdjacentHTML('afterend',`<button class='gcard bk' onclick='menu("tourn")'><span class='gl' style='display:flex;align-items:center;justify-content:center;font-size:58px'>&#127942;</span><span class='gr'><span class='gt2'><b>Tournaments</b><small>${TN.on?'You are in a tournament. Tap to return.':'Knockout brackets of 4 to 16 players. Win a chest and coins.'}</small></span>${IC.chev}</span></button>`)}}
 
