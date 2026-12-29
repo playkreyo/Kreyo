@@ -2337,12 +2337,13 @@ window.qmStart=async function(kind){if(QM)return;if(kind=='top'&&!TP_DATA.length
  QM.t0=Date.now();clearInterval(window.__qmi);window.__qmi=setInterval(qmTick,500);qmBar()};
 const qmIn=()=>{const k=QM.kind;return k=='bank'?(ROOM&&ROOM.host&&ROOM.st=='lobby'):k=='cat'?(CT.on&&CT.host&&CT.M&&CT.M.st=='lobby'):(TO.on&&TO.host&&TO.M&&TO.M.st=='lobby')};
 const qmHum=()=>{const k=QM.kind;return (k=='bank'?RPL:k=='cat'?CT.pl:TO.pl).filter(p=>!isBot(p.id))};
+async function qmSync(){if(QM.kind!='bank'||!ROOM||!OD)return;try{const ps=await OD.collection('rooms/'+ROOM.code+'/p').get();let l=ps.docs.map(x=>Object.assign({id:x.id},x.data()));if(!l.some(p=>p.id==OID)){try{await OD.doc('rooms/'+ROOM.code+'/p/'+OID).set(myP())}catch(e){}l.unshift(Object.assign({id:OID},myP()))}RPL=l}catch(e){}}
 async function qmTick(){if(!QM)return;if(!qmIn()){qmEnd();return}qmBar();
- const el=Date.now()-QM.t0;
+ const el=Date.now()-QM.t0;if(QM.kind=='bank'&&Date.now()-(QM.ls||0)>1000){QM.ls=Date.now();await qmSync();if(!QM)return}
  if(!QM.busy&&el-QM.last>3000&&qmHum().length<2){QM.last=el;try{const code=(QM.kind=='bank'?ROOM.code:QM.kind=='cat'?CT.code:TO.code),rs=(await qmRooms(QM.kind)).filter(r=>r.code<code&&(r.n||1)>=1);
    if(rs.length&&QM&&qmHum().length<2){const k=QM.kind,tgt=String(rs[0].code).replace(/[^A-Z0-9]/g,'');QM.busy=1;if(k=='bank')await roomLeave();else if(k=='cat')await ctLeave();else await toLeave();qmEnd();({bank:joinRoom,cat:ctJoin,top:toJoin})[k](tgt);return}}catch(e){}}
  if(!QM.busy&&el>=QM.wait){QM.busy=1;try{await qmFill()}catch(e){}qmEnd()}}
-async function qmFill(){const k=QM.kind,hum=qmHum().length,need=k=='bank'?4:3,add=hum<2?Math.max(0,need-hum):0,code=k=='bank'?ROOM.code:k=='cat'?CT.code:TO.code;
+async function qmFill(){await qmSync();const k=QM.kind,hum=qmHum().length,need=k=='bank'?4:3,add=hum<2?Math.max(0,need-hum):0,code=k=='bank'?ROOM.code:k=='cat'?CT.code:TO.code;
  const bots=Array.from({length:add},botMk);
  for(const b of bots){const doc=k=='bank'?{n:b.n,av:b.av,fr:b.fr,t:b.t,bot:1}:{n:b.n,av:b.av,fr:b.fr,t:b.t,bot:1,tm:-1,a:null,pick:null,ev:0};try{await OD.doc('rooms/'+code+'/p/'+b.id).set(doc)}catch(e){}}
  if(k=='bank'){RPL=RPL.concat(bots.map(b=>({id:b.id,n:b.n,av:b.av,fr:b.fr,bot:1})));if(RPL.length>=2)await roomStart()}
@@ -2369,7 +2370,30 @@ function toBots(){const H=TO.H;if(!H||!TO.host||H.ph!='turn')return;const bp=TO.
 {const f=toTick;toTick=function(){try{toBots()}catch(e){}return f.apply(this,arguments)}}
 {const f=ogTick;ogTick=function(){try{if(OG&&ROOM&&ROOM.host&&!OGBUSY)ogBots(Date.now())}catch(e){}return f.apply(this,arguments)}}
 }
+/* ===== move franchise questions out of General; Arabic and Franco answers ===== */
+{
+const EGR=/egypt|egyptian|cairo|\bgiza\b|pharaoh|tutankhamun|cleopatra|ramses|ramesses|sphinx|luxor|aswan|\bsuez\b|hieroglyph|nefertiti|umm kulthum|amr diab|adel imam|mohamed salah|mo salah|zamalek|al ahly|kushari|koshari|rosetta stone|abu simbel|karnak|valley of the kings|great pyramid|pyramids? of giza/i;
+const AK={hp:'ar_hp',got:'ar_got',mcu:'ar_mcu',dc:'ar_dc',egypt:'ar_egy'};
+const dest=x=>{const t=x.q+' '+x.a;const f=FR.find(r=>r[2].test(t));return f?f[0]:EGR.test(t)?'egypt':null};
+const mv=(src,ar)=>{const G=PK[src];if(!G)return 0;let n=0;['e','h'].forEach(w=>{const keep=[];G[w].forEach(x=>{const d=dest(x),P_=d&&PK[ar?AK[d]:d];if(!P_){keep.push(x);return}const sn=new Set([...P_.e,...P_.h].map(y=>y.q.toLowerCase()));if(!sn.has(x.q.toLowerCase()))P_[w].push(x);n++});G[w]=keep});return n};
+window.__moved=[mv('general',0),mv('ar_gen',1)];try{apply()}catch(e){}
 
+/* Arabic and Franco answers (only for questions that have an Arabic translation) */
+const arN=s=>String(s==null?'':s).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632).replace(/[\u06F0-\u06F9]/g,d=>d.charCodeAt(0)-1776).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629(?=\s|$)/g,'').replace(/\u0629/g,'\u0647').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/[^\u0621-\u064A0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const arW=s=>arN(s).split(' ').filter(Boolean).map(w=>w.length>3&&w.startsWith('\u0627\u0644')?w.slice(2):w).join('');
+const AM={'\u0628':'b','\u062A':'t','\u062B':'s','\u062C':'j','\u062D':'h','\u062E':'x','\u062F':'d','\u0630':'z','\u0631':'r','\u0632':'z','\u0633':'s','\u0634':'S','\u0635':'s','\u0636':'d','\u0637':'t','\u0638':'z','\u063A':'g','\u0641':'f','\u0642':'k','\u0643':'k','\u0644':'l','\u0645':'m','\u0646':'n','\u0647':'h'};
+const cz=s=>s.replace(/(.)\1+/g,'$1');
+const skAr=s=>cz(arW(s).split('').map(c=>AM[c]!==undefined?AM[c]:/[0-9]/.test(c)?c:'').join(''));
+const skLa=s=>{const ws=String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['`\u2019]/g,'').split(/[^a-z0-9]+/).filter(Boolean).filter(w=>!/^(el|al|il)$/.test(w)).map(w=>w.replace(/^(el|al|il)(?=[a-z0-9]{3,})/,''));
+ return cz(ws.map(w=>w.replace(/sh|ch/g,'S').replace(/kh/g,'x').replace(/gh/g,'G').replace(/th/g,'s').replace(/dh/g,'z').replace(/ph/g,'f').replace(/ck/g,'k').replace(/[qc9]/g,'k').replace(/g/g,'j').replace(/G/g,'g').replace(/7/g,'h').replace(/5/g,'x').replace(/8/g,'g').replace(/6/g,'t').replace(/[234aeiouyw]/g,'').replace(/p/g,'b').replace(/v/g,'f')).join(''))};
+const near=(a,b)=>{if(!a||!b)return false;if(a==b)return true;const m=b.length<=3?0:b.length<=6?1:2;return m>0&&ogLev(a,b)<=m};
+const arCtx=()=>{try{return ARON||String(PKG).startsWith('ar_')||(ROOM&&String(ROOM.pk).startsWith('ar_'))}catch(e){return false}};
+const arOK=(t,c,q)=>{const A=AQD.AQ[q];if(!A||!A[1])return false;const vs=[A[1]].concat(String(A[1]).split(/\s*(?:\/|\u060C|,|\u061B|\u0623\u0648 | - |\(|\))\s*/)).filter(Boolean);
+ if(/[\u0600-\u06FF]/.test(t)){const T=arW(t);if(!T)return false;return vs.some(v=>{const V=arW(v);return V&&(T==V||(V.length>=5&&ogLev(T,V)<=(V.length<=8?1:2)))})}
+ if(!arCtx()||!/[a-z]/i.test(t))return false;const F=skLa(t);if(F.length<2)return false;return vs.some(v=>{const S=skAr(v);return S.length>=2&&near(F,S)})};
+const _oj=ogJudge;ogJudge=function(t,c,q){t=String(t==null?'':t).replace(/[\u0660-\u0669]/g,d=>d.charCodeAt(0)-1632);if(_oj(t,c,q))return true;try{return arOK(t,c,q)}catch(e){return false}};
+window.__arOK=arOK;window.__skLa=skLa;window.__skAr=skAr;
+}
 /* ===== tap sound, haptics, perf css ===== */
 {const st=document.createElement('style');st.id='perf';st.textContent='html,body,button,a,[onclick],.mode,.si,.ks{touch-action:manipulation}\n#mm{animation:mpg2 .13s ease-out!important}@keyframes mpg2{from{opacity:.35}}\n#mm .pn,#mtabs,#mbk,#msnd,#toast,#sheet .sbk,.hostbar,.mbub{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\n#mtabs{background:rgba(9,11,24,.98)}#mbk,#msnd{background:rgba(9,11,24,.96)}\n#mm .si .avx::before,#mm .mrow .avx::before,#mm .rg .avx::before,#mm .si[style],#mm .bnp{animation:none!important}\nbutton,[onclick],.mode,.si{transition:transform .06s ease-out,filter .06s ease-out,background-color .12s}\nbutton:not(:disabled):active,[onclick]:active,.mode:active,.si:active{transform:scale(.96);filter:brightness(1.18)}';document.head.appendChild(st);let TK=0;document.addEventListener('pointerdown',e=>{try{const t=e.target;if(!t||!t.closest)return;const el=t.closest('button,.mode,[onclick],[data-m],.ks,.si');if(!el||el.disabled||el.id=='gate')return;const n=performance.now();if(n-TK<45)return;TK=n;sfx('k');if(navigator.vibrate&&!SFXOFF&&!MUT)navigator.vibrate(5)}catch(x){}},true)}
 title();dbInit();gate();
