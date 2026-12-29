@@ -978,7 +978,8 @@ function ogJudge(t,c,q){const T=ogCanon(ogNorm(t));if(!T)return false;const Ts=T
 const ogAl=()=>OG.pl.filter(p=>!p.out);
 const ogBal=p=>p.ad-p.l+Math.round(p.b*.25)-10*p.w;
 function ogNextIdx(f){const n=OG.pl.length;for(let k=1;k<=n;k++){const i=(((f+k)%n)+n)%n;if(!OG.pl[i].out)return i}return f}
-function ogPick(d){const pk=PK[ROOM.pk]||PK[PKG]||PK[Object.keys(PK)[0]];let l=(pk[d]||[]).filter(x=>!used.has(x.q)&&!OGU.has(x.q));if(!l.length)l=(pk[d]||[]).filter(x=>!OGU.has(x.q));if(!l.length)l=pk[d]||[];if(!l.length)l=pk[d=='e'?'h':'e']||[];const it=l[Math.random()*l.length|0];OGU.add(it.q);try{used.add(it.q)}catch(e){}return it}
+function mixPool0(d){const o=[];Object.keys(PK).forEach(k=>((PK[k]||{})[d]||[]).forEach(x=>{if(x&&x.q&&x.a)o.push(x)}));return o}
+function ogPick(d){const pk=ROOM.pk=='__mix'?{e:mixPool0('e'),h:mixPool0('h')}:(PK[ROOM.pk]||PK[PKG]||PK[Object.keys(PK)[0]]);let l=(pk[d]||[]).filter(x=>!used.has(x.q)&&!OGU.has(x.q));if(!l.length)l=(pk[d]||[]).filter(x=>!OGU.has(x.q));if(!l.length)l=pk[d]||[];if(!l.length)l=pk[d=='e'?'h':'e']||[];const it=l[Math.random()*l.length|0];OGU.add(it.q);try{used.add(it.q)}catch(e){}return it}
 function ogNewQ(d){d=d||(Math.random()<.65?'e':'h');OGQ=ogPick(d);OG.q={q:OGQ.q,d:d};OG.qn++;OG.tq=20}
 function ogStartRound(){OG.r++;OG.ph='play';OG.tl=Math.max(60,240+30*(ogAl().length-6));OG.ch=0;OG.bank=0;OG.pl.forEach(p=>p.bn=0);OG.dv=[];OG.vd=[];OGVO={};OGSNAP=null;OG.last=null;OG.note='';OG.cur=ogNextIdx(OG.cur);ogNewQ()}
 function ogStartFinal(){const a=OG.pl.map((p,i)=>i).filter(i=>!OG.pl[i].out);OG.ph='final';OG.fin={a:a,s:[0,0],n:0};OG.dv=[];OG.last=null;OG.note='';OGSNAP=null;OG.cur=a[0];OG.fd=Math.random()<.5?'e':'h';ogNewQ(OG.fd)}
@@ -1043,7 +1044,7 @@ function ogVote(i){const p=OGS.pl[i];if(!p)return;OGVOTED=OGS.r;ogSend('vote',p.
 function ogLeave(f){if(!f&&Date.now()-OGLV>4000){OGLV=Date.now();const b=document.getElementById('ogl');if(b)b.textContent='Tap again to leave';return}ogStop();roomLeave()}
 function ogFinish(){if(!ROOM||OGDONE==ROOM.code)return;const G=OGS,me=G&&G.pl.find(p=>p.id==OID);if(!me)return;OGDONE=ROOM.code;PF.g++;PF.c+=me.c;PF.w+=me.w;PF.b+=me.b;PF.bn+=(me.tb||0);PF.best=Math.max(PF.best||0,me.best||0);const on_=(PF.on=PF.on||{});on_.g=(on_.g||0)+1;on_.c=(on_.c||0)+me.c;on_.best=Math.max(on_.best||0,me.best||0);let gain=10;if(G.win!=null&&G.pl[G.win]&&G.pl[G.win].id==OID){PF.wins++;on_.wins=(on_.wins||0)+1;gain+=Math.floor((G.pot||0)*0.35)}gain=Math.min(500,gain);PF.coins+=gain;pfSv();toast('+'+gain+' coins')}
 async function roomStart(){if(!ROOM||!ROOM.host||RPL.length<2||OG)return;const sh=RPL.slice(0,12);for(let i=sh.length-1;i>0;i--){const j=Math.random()*(i+1)|0;const t=sh[i];sh[i]=sh[j];sh[j]=t}
- OG={ph:'play',r:0,cur:-1,qn:0,sq:0,tq:20,tl:0,ch:0,bank:0,pot:0,q:null,last:null,dv:[],vd:[],vt:0,note:'',fin:null,fd:'e',win:null,hb:0,pl:sh.map(p=>({id:p.id,n:String(p.n||'Player').slice(0,16),av:p.av||'av_owl',fr:p.fr||'fr_none',c:0,w:0,ad:0,b:0,bn:0,tb:0,l:0,out:0,to:0,best:0}))};OGU=new Set();OGSEEN={};OGIN=[];OGVO={};OGSNAP=null;OGDONE='';
+ OG={ph:'play',r:0,cur:-1,qn:0,sq:0,tq:20,tl:0,ch:0,bank:0,pot:0,q:null,last:null,dv:[],vd:[],vt:0,note:'',fin:null,fd:'e',win:null,hb:0,pl:sh.map(p=>({id:p.id,n:String(p.n||'Player').slice(0,22),av:p.av||'av_owl',fr:p.fr||'fr_none',c:0,w:0,ad:0,b:0,bn:0,tb:0,l:0,out:0,to:0,best:0}))};OGU=new Set();OGSEEN={};OGIN=[];OGVO={};OGSNAP=null;OGDONE='';
  if(OG.pl.length==2)ogStartFinal();else ogStartRound();
  ROOM.st='play';ROOM.n=RPL.length;try{await OD.doc('rooms/'+ROOM.code).set(rpub())}catch(e){}try{await OD.doc('rooms/'+ROOM.code+'/g/s').set(OG)}catch(e){}
  OGS=OG;ogStart(true)}
@@ -2149,6 +2150,222 @@ function askName(cb){
 ['createRoom','joinRoom','ctCreate','ctJoin','toCreate','toJoin'].forEach(n=>{const f=window[n];if(typeof f!='function')return;window[n]=function(){const a=arguments,t=this;if(/^Anonymous /.test(PF.name||'')){askName(()=>f.apply(t,a));return}return f.apply(t,a)}});
 setInterval(()=>{if(!NAMEASK&&document.getElementById('mm')&&!document.getElementById('gate')&&!document.getElementById('intro')&&/^Anonymous /.test(PF.name||'')){NAMEASK=1;askName()}},1200);
 let FRSIG='';function frFresh(){try{const sg=JSON.stringify([FRQ.in.map(r=>r.id),FRQ.out.map(r=>r.id),PF.fr.length]);if(sg!=FRSIG){const first=FRSIG==='';FRSIG=sg;if(!first&&MV=='friends'){const i=document.getElementById('fc');if(!i||!i.value)mFr()}}}catch(e){}}
+
+/* ===== daily challenge, quick match with bots, mixed practice ===== */
+{
+const rnd=n=>Math.random()*n|0;
+const dk=()=>{const t=new Date();return t.getFullYear()+'-'+(t.getMonth()+1)+'-'+t.getDate()};
+const pool=d=>{const o=[];Object.keys(PK).forEach(k=>((PK[k]||{})[d]||[]).forEach(x=>{if(x&&x.q&&x.a)o.push(x)}));return o};
+const MIXQ=d=>{const p=pool(d);return p[rnd(p.length)]};
+const first=a=>{a=String(a);const v=a.replace(/\([^)]*\)/g,' ').split(/ or |\//)[0].trim();return v||a.trim()};
+window.MIXQ=MIXQ;window.mixPool=()=>pool('e').concat(pool('h'));
+const st=document.createElement('style');
+st.textContent=`
+#mm .dcc{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:0 0 14px;border-radius:18px;border:1.5px solid #ffc83d;background:linear-gradient(135deg,rgba(255,200,61,.18),rgba(255,61,127,.12));box-shadow:0 8px 26px rgba(0,0,0,.3)}
+#mm .dcc .dci{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:14px;background:rgba(255,200,61,.2)}
+#mm .dcc .dct{flex:1;min-width:0}#mm .dcc .dct b{display:block;font-size:16px}#mm .dcc .dct small{display:block;opacity:.75;font-size:12.5px;line-height:1.35;margin-top:2px}
+#mm .dcc button{flex:none;border:0;border-radius:12px;padding:11px 16px;background:#ffc83d;color:#1a1200;font:800 14px system-ui,sans-serif}
+#mm .dcc.done{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.05)}#mm .dcc.done button{background:rgba(255,255,255,.12);color:#fff}
+#mm .qmb{border-color:#c8ff3d!important;background:linear-gradient(135deg,rgba(200,255,61,.16),rgba(45,226,230,.08))!important}
+#mm .dcw{position:relative;width:min(80vw,320px);aspect-ratio:1;margin:10px auto}
+#mm .dcw .wh{width:100%;height:100%;transition:transform 4.6s cubic-bezier(.12,.8,.2,1)}
+#mm .dcw .pt{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));z-index:2}
+#mm .dcq{padding:16px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);margin:10px 0;font-size:18px;line-height:1.4}
+#mm .dcdots{display:flex;gap:8px;justify-content:center;margin:8px 0}#mm .dcdots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.18)}#mm .dcdots i.on{background:#c8ff3d}#mm .dcdots i.cur{outline:2px solid #fff}
+#mm .dcin{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;font-size:18px;margin:6px 0}
+#mm .dctiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}#mm .dctiles button{padding:22px 0;border-radius:16px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font:900 28px system-ui,sans-serif}#mm .dctiles button:disabled{opacity:.35}
+#mm .dcbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0 2px}#mm .dcbar i{display:block;height:100%;background:linear-gradient(90deg,#c8ff3d,#ffc83d);transition:width .4s}
+#mm .dcres{text-align:center;padding:18px 10px;border-radius:16px;margin:10px 0;font-size:15px;line-height:1.5}
+#mm .dcres b{display:block;font-size:26px;margin-bottom:4px}
+#mm .chest{display:block;margin:12px auto;width:min(60vw,220px);cursor:pointer}
+@keyframes chShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-7deg) scale(1.04)}30%{transform:rotate(7deg) scale(1.06)}45%{transform:rotate(-8deg) scale(1.08)}60%{transform:rotate(8deg) scale(1.1)}80%{transform:rotate(-3deg) scale(1.12)}}
+@keyframes chPop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+#mm .chest.sh{animation:chShake .8s ease-in-out}#mm .chrev{animation:chPop .6s ease-out;text-align:center;padding:18px;border-radius:18px;border:2px solid var(--rc,#fff);background:rgba(255,255,255,.06);box-shadow:0 0 34px var(--rc,#fff)}
+#qmbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:#10131f;border:1.5px solid #c8ff3d;color:#fff;font:700 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#qmbar button{border:0;border-radius:10px;padding:7px 12px;background:rgba(255,255,255,.14);color:#fff;font:700 13px system-ui,sans-serif}
+#qmbar .sp{width:16px;height:16px;border-radius:50%;border:3px solid rgba(200,255,61,.3);border-top-color:#c8ff3d;animation:mspin .9s linear infinite}
+`;document.head.appendChild(st);
+
+window.DCget=()=>DC;window.PRget=()=>PR;window.dcReset=()=>{DC=null};
+const isBot=id=>String(id).indexOf('bot_')==0;
+/* ---------- screens helper ---------- */
+const bk=(fn,t)=>`<button class='mb2 wide' style='margin-top:10px' onclick='${fn}'>${t}</button>`;
+const timers={};const tclr=()=>{Object.keys(timers).forEach(k=>{clearInterval(timers[k]);delete timers[k]})};
+const inp=(id,ph)=>`<input id='${id}' class='dcin' autocomplete='off' autocapitalize='off' spellcheck='false' placeholder='${ph||'Type your answer'}'>`;
+const focus=id=>setTimeout(()=>{const e=document.getElementById(id);if(e)e.focus()},60);
+
+/* ---------- mixed practice (BankIt only) ---------- */
+let PR=null;
+function prNext(){const d=Math.random()<.6?'e':'h';let it=MIXQ(d),t=0;while(PR.seen.has(it.q)&&t++<40)it=MIXQ(d);PR.seen.add(it.q);PR.cur=it;PR.d=d;PR.res=null}
+window.mPrac=function(){if(!PR)PR={n:0,c:0,st:0,best:0,seen:new Set(),cur:null,res:null,d:'e'};if(!PR.cur)prNext();prRender()};
+function prRender(){const P=PR,r=P.res;
+ mwx(`<div class='brand'>${BLOGO()}</div>${pcard()}<div class='sh'>Practice</div><div class='note' style='margin:0 4px 10px'>Questions from every package, shuffled together. Nothing here counts toward your stats or coins.</div><div class='sgrid'><div class='sst'><b>${P.n}</b><small>Answered</small></div><div class='sst'><b>${P.c}</b><small>Correct</small></div><div class='sst'><b>${P.st}</b><small>Streak (best ${P.best})</small></div></div><div class='pn'><div class='note' style='font-size:12px;opacity:.7'>${P.d=='e'?'Easier':'Harder'} question</div><div class='dcq'>${esc(P.cur.q)}</div>${r?`<div class='dcres' style='background:${r.ok?'rgba(200,255,61,.14)':'rgba(255,77,122,.14)'}'><b>${r.ok?'Correct!':'Not quite'}</b>${r.ok?esc(String(P.cur.a)):'The answer: '+esc(String(P.cur.a))}</div><button class='mb wide' id='prn' onclick='prGo()'>Next question</button>`:`<form onsubmit='return prSub(event)'>${inp('pra')}<button class='mb wide' type='submit'>Answer</button></form><button class='mb2 wide' style='margin-top:8px' onclick='prSkip()'>Skip</button>`}</div>${bk('menu("bankit")','End practice')}`,'play');
+ focus(r?'prn':'pra')}
+window.prSub=function(ev){if(ev)ev.preventDefault();const e=document.getElementById('pra'),v=e&&e.value.trim();if(!v)return false;const ok=ogJudge(v,PR.cur.a,PR.cur.q);PR.n++;if(ok){PR.c++;PR.st++;PR.best=Math.max(PR.best,PR.st)}else PR.st=0;PR.res={ok};prRender();return false};
+window.prSkip=function(){PR.n++;PR.st=0;PR.res={ok:false};prRender()};
+window.prGo=function(){prNext();prRender()};
+{const _m=menu;menu=function(v){if(v=='bprac'){MV=v;clearTimeout(RVT);mPrac();try{menuFx()}catch(e){}return}return _m.apply(this,arguments)}}
+
+/* ---------- hub buttons ---------- */
+const QMI=`<svg viewBox='0 0 24 24' fill='currentColor'><path d='M13 2 4 14h6l-1 8 9-12h-6z'/></svg>`;
+const qmBtn=k=>`<button class='mode qmb' onclick='qmStart("${k}")'><span class='mi2'>${QMI}</span><span class='mt2'><b>Quick match</b><small>Jump into an online game right now.</small></span>${IC.chev}</button>`;
+{const f=mBank;mBank=function(){f.apply(this,arguments);const ms=document.querySelectorAll('#mm .mode');if(ms[0])ms[0].insertAdjacentHTML('beforebegin',qmBtn('bank'));const o=document.querySelectorAll('#mm .mode');const on=[...o].find(b=>/Online game/.test(b.textContent));if(on)on.insertAdjacentHTML('afterend',`<button class='mode' onclick='menu("bprac")'><span class='mi2'>${IC.film}</span><span class='mt2'><b>Practice</b><small>Solo questions from every package, shuffled together.</small></span>${IC.chev}</button>`)}}
+{const f=mCats;mCats=function(){f.apply(this,arguments);const m=document.querySelector('#mm .mode');if(m)m.insertAdjacentHTML('beforebegin',qmBtn('cat'))}}
+{const f=mTopHub;mTopHub=function(){f.apply(this,arguments);const m=document.querySelector('#mm .mode');if(m)m.insertAdjacentHTML('beforebegin',qmBtn('top'))}}
+
+/* ---------- daily challenge ---------- */
+const DCN={bank:'BankIt',cat:'Categories',top:'Top 100'};
+const DCD={bank:'Answer 5 questions in a row, all correct.',cat:'Score 75 points in one category.',top:'Find the last place answer in 3 guesses.'};
+let DC=null;
+const dcState=()=>{const d=PF.dc;return d&&d.k==dk()?d:null};
+function dcCardHtml(){const s=dcState(),gift=`<svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='#ffc83d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='8' width='18' height='4' rx='1'/><path d='M12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5'/></svg>`;
+ let t,sub,btn;
+ if(!s){t='Daily challenge';sub='Spin the wheel for today\'s challenge. Win it and earn a chest.';btn=`<button onclick='dcSpin()'>Spin</button>`}
+ else if(s.s=='w'&&!s.ch){t='You won today!';sub='Your chest is waiting.';btn=`<button onclick='dcChest()'>Open chest</button>`}
+ else if(s.s=='w'){t='Challenge complete';sub='Today: '+DCN[s.g]+'. Come back tomorrow for a new one.';btn=`<button onclick='dcDone()'>See prize</button>`}
+ else if(s.s=='p'&&DC&&DC.active){t='Challenge in progress';sub=DCN[s.g]+': '+DCD[s.g];btn=`<button onclick='dcResume()'>Continue</button>`}
+ else{t='Challenge over';sub='Not this time. A new challenge starts tomorrow.';btn=`<button onclick='dcDone()'>Details</button>`}
+ return `<div class='dcc ${s&&!(s.s=='w'&&!s.ch)?'done':''}'><span class='dci'>${gift}</span><div class='dct'><b>${t}</b><small>${sub}</small></div>${btn}</div>`}
+{const f=mPlay;mPlay=function(){f.apply(this,arguments);const h=document.querySelector('#mm .sh');if(h)h.insertAdjacentHTML('beforebegin',dcCardHtml())}}
+
+const wedgeCols={bank:'#c8ff3d',cat:'#ff4d7a',top:'#ffc83d'},ORD=['bank','cat','top','bank','cat','top'];
+function wheelSvg(){const pt=(a,r)=>[(100+r*Math.cos(a*Math.PI/180)).toFixed(2),(100+r*Math.sin(a*Math.PI/180)).toFixed(2)];
+ let w='';ORD.forEach((g,i)=>{const a0=i*60-90,a1=a0+60,p0=pt(a0,96),p1=pt(a1,96),m=pt(a0+30,60);w+=`<path d='M100 100L${p0[0]} ${p0[1]}A96 96 0 0 1 ${p1[0]} ${p1[1]}Z' fill='${wedgeCols[g]}' stroke='#10131f' stroke-width='3'/><text x='${m[0]}' y='${m[1]}' text-anchor='middle' dominant-baseline='middle' transform='rotate(${a0+30+90} ${m[0]} ${m[1]})' font-family='Impact,Arial Black,sans-serif' font-size='10.5' fill='#10131f'>${DCN[g].toUpperCase()}</text>`});
+ return `<svg class='wh' id='dcwh' viewBox='0 0 200 200'><circle cx='100' cy='100' r='99' fill='#10131f'/>${w}<circle cx='100' cy='100' r='12' fill='#10131f' stroke='#fff' stroke-width='3'/></svg>`}
+window.dcSpin=function(){if(dcState())return;
+ try{if(!OD||!OID)onlineInit()}catch(e){}
+ const g=['bank','cat','top'][rnd(3)];PF.dc={k:dk(),g,s:'p'};pfSv();
+ DC={g,active:false};
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Daily challenge</div><div class='dcw'><div class='pt'></div>${wheelSvg()}</div><div id='dcsp' class='note' style='text-align:center'>Spinning...</div>`,'play');
+ const idx=[0,1,2,3,4,5].filter(i=>ORD[i]==g)[rnd(2)],R=360*6+(360-(idx*60+30))+(Math.random()*36-18);
+ setTimeout(()=>{const e=document.getElementById('dcwh');if(e)e.style.transform='rotate('+R+'deg)'},80);
+ setTimeout(()=>{const e=document.getElementById('dcsp');if(!e)return;e.innerHTML=`<div style='font-size:13px;opacity:.7'>Today's challenge</div><div style='font-size:30px;font-weight:900;margin:4px 0;color:${wedgeCols[g]}'>${DCN[g]}</div><div style='margin-bottom:12px'>${DCD[g]}</div><button class='mb wide' onclick='dcStart()'>Start</button><div style='font-size:12px;opacity:.65;margin-top:8px'>You get one try per day. Leaving counts as a loss.</div>`},5000)};
+window.dcStart=function(){const s=dcState();if(!s||s.s!='p')return;DC={g:s.g,active:true};tclr();({bank:dcBank,cat:dcCat,top:dcTop})[s.g]()};
+window.dcResume=function(){if(DC&&DC.active)({bank:dcBankQ,cat:dcCatBoard,top:dcTopRender})[DC.g]()};
+function dcEnd(win,msg){tclr();DC.active=false;const s=PF.dc;s.s=win?'w':'l';pfSv();
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Daily challenge</div><div class='dcres' style='background:${win?'rgba(200,255,61,.14)':'rgba(255,77,122,.14)'}'><b>${win?'Challenge complete!':'Challenge failed'}</b>${msg||''}</div>${win?`<button class='mb wide' onclick='dcChest()'>Claim your chest</button>`:bk('menu("play")','Back to games')}`,'play')}
+window.dcDone=function(){const s=dcState();if(!s)return menu('play');const won=s.s=='w';let extra='';if(won&&s.ch){const it=(Object.keys(CAT).map(k=>CAT[k]).flat().concat(EXL)).find(x=>x.id==s.ch);if(it)extra='<br>Prize: <b>'+esc(it.n)+'</b>'}
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Daily challenge</div><div class='dcres' style='background:rgba(255,255,255,.06)'><b>${won?'Completed':'Not completed'}</b>Today: ${DCN[s.g]}${extra}<br>A new challenge appears tomorrow.</div>${bk('menu("play")','Back to games')}`,'play')};
+window.dcGiveUp=function(){if(DC&&DC.active)dcEnd(false,'You gave up on today\'s challenge.')};
+const dcGive=`<button class='mb2 wide' style='margin-top:12px' onclick='dcGiveUp()'>Give up</button>`;
+const dcDots=(n,i)=>`<div class='dcdots'>${Array.from({length:n},(_,k)=>`<i class='${k<i?'on':k==i?'cur':''}'></i>`).join('')}</div>`;
+function dcTimer(sec,cb){let t=sec;const upd=()=>{const e=document.getElementById('dct');if(e)e.textContent=t};upd();timers.q=setInterval(()=>{t--;upd();if(t<=0){clearInterval(timers.q);delete timers.q;cb()}},1000)}
+
+/* BankIt: 5 questions, all right */
+function dcBank(){DC.q=[];const seen=new Set();['e','e','e','e','h'].forEach(d=>{let it=MIXQ(d),t=0;while(seen.has(it.q)&&t++<40)it=MIXQ(d);seen.add(it.q);DC.q.push({d,q:it.q,a:it.a})});DC.i=0;dcBankQ()}
+function dcBankQ(){tclr();const q=DC.q[DC.i];
+ mwx(`<div class='brand'>${BLOGO()}</div><div class='sh'>Daily challenge: BankIt</div>${dcDots(5,DC.i)}<div class='note' style='text-align:center'>Question ${DC.i+1} of 5 &middot; <b id='dct'></b>s</div><div class='dcq'>${esc(q.q)}</div><form onsubmit='return dcBankAns(event)'>${inp('dca')}<button class='mb wide' type='submit'>Answer</button></form>${dcGive}`,'play');
+ focus('dca');dcTimer(25,()=>dcBankAns(null))}
+window.dcBankAns=function(ev){if(ev)ev.preventDefault();if(!DC||!DC.active||DC.g!='bank')return false;const e=document.getElementById('dca'),v=(e&&e.value||'').trim(),q=DC.q[DC.i];tclr();
+ if(v&&ogJudge(v,q.a,q.q)){DC.i++;if(DC.i>=5)return dcEnd(true,'All five answers were right.'),false;mwx(`<div class='brand'>${BLOGO()}</div><div class='sh'>Daily challenge: BankIt</div>${dcDots(5,DC.i)}<div class='dcres' style='background:rgba(200,255,61,.14)'><b>Correct!</b>${esc(String(q.a))}</div>`,'play');setTimeout(()=>{if(DC&&DC.active&&DC.g=='bank')dcBankQ()},900);return false}
+ dcEnd(false,v?'The answer was <b style="display:inline;font-size:inherit">'+esc(String(q.a))+'</b>.':'Time ran out. The answer was <b style="display:inline;font-size:inherit">'+esc(String(q.a))+'</b>.');return false};
+
+/* Categories: 75 points in one category (all four tiles) */
+function dcCat(){const sv=[CJ.cs,CJ.used,CJ.pool];let r=null;try{CJ.cs=new Set(CJ_DATA.map((_,i)=>i));CJ.used=new Set();CJ.pool=[];r=cjMake()}catch(e){}CJ.cs=sv[0];CJ.used=sv[1];CJ.pool=sv[2];
+ if(!r||!r.cats||!r.cats.length){PF.dc.s='';delete PF.dc;DC.active=false;pfSv();toast('Could not load the challenge');return menu('play')}
+ DC.c=r.cats[rnd(r.cats.length)];DC.done={};DC.sc=0;dcCatBoard()}
+function dcCatBoard(){tclr();const c=DC.c,V=[5,10,20,40];
+ mwx(`<div class='brand'>${CLOGO()}</div><div class='sh'>Daily challenge: Categories</div><div class='note' style='text-align:center'>Category: <b>${cjE(c.n)}</b><br>Answer all four to reach 75 points. One wrong answer and it is over.</div><div class='dcbar'><i style='width:${DC.sc/75*100}%'></i></div><div class='note' style='text-align:center'>${DC.sc} / 75 points</div><div class='dctiles'>${V.map(v=>`<button ${DC.done[v]?'disabled':''} onclick='dcCatPick(${v})'>${DC.done[v]?'&#10003;':v}</button>`).join('')}</div>${dcGive}`,'play')}
+window.dcCatPick=function(v){if(!DC||!DC.active||DC.done[v])return;DC.v=v;tclr();const c=DC.c,t=c.t[v];
+ mwx(`<div class='brand'>${CLOGO()}</div><div class='sh'>${cjE(c.n)} for ${v}</div><div class='note' style='text-align:center'>Time <b id='dct'></b>s</div><div class='dcq'>${c.flag?`Which country's flag is this?<div class='cjf' style='font-size:84px;text-align:center;margin-top:8px'>${cjFl(t.q)}</div>`:cjE(t.q)}</div><form onsubmit='return dcCatAns(event)'>${inp('dca')}<button class='mb wide' type='submit'>Answer</button></form>${dcGive}`,'play');
+ focus('dca');dcTimer(45,()=>dcCatAns(null))};
+window.dcCatAns=function(ev){if(ev)ev.preventDefault();if(!DC||!DC.active||DC.g!='cat')return false;const e=document.getElementById('dca'),v=(e&&e.value||'').trim(),c=DC.c,t=c.t[DC.v];tclr();
+ const ok=v&&ctCheck(v,t.a,c.flag?t.q:'');
+ if(ok){DC.done[DC.v]=1;DC.sc+=DC.v;if(DC.sc>=75)return dcEnd(true,'You scored all 75 points in '+cjE(c.n)+'.'),false;mwx(`<div class='brand'>${CLOGO()}</div><div class='dcres' style='background:rgba(200,255,61,.14)'><b>Correct! +${DC.v}</b>${esc(String(t.a))}</div>`,'play');setTimeout(()=>{if(DC&&DC.active&&DC.g=='cat')dcCatBoard()},900);return false}
+ dcEnd(false,'The answer was <b style="display:inline;font-size:inherit">'+esc(String(t.a))+'</b>. You finished on '+DC.sc+' points.');return false};
+
+/* Top 100: three guesses to name the last place answer */
+function dcTop(){const L=TP.list(0),t=L[rnd(L.length)],I=TP.info(t.id);let li=0,lk=0;for(let i=0;i<I.n;i++){const r=TP.row(t.id,i);if(r.k>lk){lk=r.k;li=i}}
+ DC.tid=t.id;DC.info=I;DC.last=li;DC.lk=lk;DC.gs=[];dcTopRender()}
+function dcTopRender(){tclr();const I=DC.info,n=DC.gs.length;
+ mwx(`<div class='brand'>${TLOGO()}</div><div class='sh'>Daily challenge: Top 100</div><div class='dcq'><div style='font-size:13px;opacity:.7'>Topic</div><b>${esc(I.t)}</b><div style='font-size:14px;opacity:.8;margin-top:6px'>Name the answer ranked <b>last</b>, number ${DC.lk} of ${I.n}. You have 3 guesses.</div></div>${dcDots(3,n)}${DC.gs.map(g=>`<div class='note' style='text-align:center;margin:2px 0'>${esc(g)}</div>`).join('')}<form onsubmit='return dcTopAns(event)'>${inp('dca','Name an answer')}<button class='mb wide' type='submit'>Guess (${3-n} left)</button></form>${dcGive}`,'play');focus('dca')}
+window.dcTopAns=function(ev){if(ev)ev.preventDefault();if(!DC||!DC.active||DC.g!='top')return false;const e=document.getElementById('dca'),v=(e&&e.value||'').trim();if(!v)return false;
+ const i=TP.match(DC.tid,v);let msg;
+ if(i==DC.last)return dcEnd(true,'<b style="display:inline;font-size:inherit">'+esc(TP.row(DC.tid,i).n)+'</b> is the last place answer.'),false;
+ if(i<0)msg=esc(v)+': not on the list';else{const r=TP.row(DC.tid,i);msg=esc(r.n)+' is number '+r.k+'. Keep going, last place is lower.'}
+ DC.gs.push(msg);
+ if(DC.gs.length>=3){const r=TP.row(DC.tid,DC.last);return dcEnd(false,'The last place answer was <b style="display:inline;font-size:inherit">'+esc(r.n)+'</b> (number '+r.k+').'),false}
+ dcTopRender();return false};
+
+/* chest */
+const CHEST=`<svg class='chest' id='chst' viewBox='0 0 200 170' onclick='dcOpen()'><defs><linearGradient id='chG' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#c8892a'/><stop offset='1' stop-color='#6b3f10'/></linearGradient><linearGradient id='chL' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#e0a23c'/><stop offset='1' stop-color='#8a5416'/></linearGradient></defs><ellipse cx='100' cy='160' rx='80' ry='8' fill='rgba(0,0,0,.35)'/><rect x='24' y='74' width='152' height='80' rx='8' fill='url(#chG)' stroke='#3a2008' stroke-width='4'/><path d='M24 78Q24 28 100 28T176 78Z' fill='url(#chL)' stroke='#3a2008' stroke-width='4'/><rect x='20' y='72' width='160' height='12' rx='4' fill='#ffc83d' stroke='#3a2008' stroke-width='3'/><rect x='84' y='62' width='32' height='40' rx='6' fill='#ffd45a' stroke='#3a2008' stroke-width='4'/><circle cx='100' cy='80' r='6' fill='#3a2008'/><path d='M58 28V154M142 28V154' stroke='#3a2008' stroke-width='5' opacity='.45'/></svg>`;
+window.chestRoll=function(){const owned=new Set(PF.own||[]),TY=['fr','bn','th','ti','nm'];
+ const tryPool=(ty,r)=>(CAT[ty]||[]).filter(i=>i.p>0&&!i.rq&&i.r==r&&!owned.has(i.id));
+ const rar=()=>{const r=Math.random()*100;return r<1?'mythic':r<3?'legendary':r<8?'epic':r<18?'rare':'common'},ORDR=['mythic','legendary','epic','rare','common'];
+ const r0=rar();let ty0='av';if(Math.random()>=.05){const ok=TY.filter(t=>tryPool(t,r0).length);ty0=ok.length?ok[rnd(ok.length)]:TY[rnd(TY.length)]}else if(!tryPool('av',r0).length){const ok=TY.filter(t=>tryPool(t,r0).length);if(ok.length)ty0=ok[rnd(ok.length)]}
+  let p=tryPool(ty0,r0),ty=ty0;
+ if(!p.length){const k=ORDR.indexOf(r0);for(let d=1;d<5&&!p.length;d++){[k+d,k-d].forEach(j=>{if(!p.length&&j>=0&&j<5)p=tryPool(ty0,ORDR[j])})}}
+ if(!p.length){const alt=['av'].concat(TY).filter(t=>t!=ty0);for(const t of alt){for(const r of ORDR){const q=tryPool(t,r);if(q.length){p=q;ty=t;break}}if(p.length)break}}
+ return p.length?{it:p[rnd(p.length)],ty}:null};
+const prevItem=(ty,it)=>ty=='av'?avSvg(it.id,96,'fr_none'):ty=='fr'?avSvg(eqIt('av').id,96,it.id):ty=='bn'?`<div class='bnp ${it.id}' style='width:220px;margin:0 auto'></div>`:ty=='th'?`<div class='thp' style='--c:${it.c};margin:0 auto'></div>`:ty=='nm'?`<b class='nmx ${it.id}' style='font-size:28px'>${esc(PF.name||'Player')}</b>`:`<span class='chip' style='--rc:${RAR[it.r][1]};font-size:18px'>${esc(it.n)}</span>`;
+window.dcChest=function(){const s=dcState();if(!s||s.s!='w'||s.ch)return dcDone();
+ mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>Your chest</div>${CHEST}<div class='note' style='text-align:center' id='chn'>Tap the chest to open it.</div>`,'play')};
+window.dcOpen=function(){const s=dcState();if(!s||s.s!='w'||s.ch||DC&&DC.opening)return;DC=DC||{};DC.opening=1;const c=document.getElementById('chst');if(c)c.classList.add('sh');
+ setTimeout(()=>{const r=chestRoll();let it,ty,coins=0;if(r){it=r.it;ty=r.ty;if(!PF.own.includes(it.id))PF.own.push(it.id);s.ch=it.id}else{coins=500;PF.coins+=coins;s.ch='coins'}pfSv();DC.opening=0;
+  const rc=it?(RAR[it.r]||RAR.common):['Coins','#ffc83d'],tn={av:'Avatar',fr:'Frame',bn:'Banner',th:'Theme',ti:'Title',nm:'Name style'};
+  mwx(`<div class='brand'>${LOGO()}</div><div class='sh'>You got</div><div class='chrev' style='--rc:${rc[1]}'>${it?`<div style='margin-bottom:10px'>${prevItem(ty,it)}</div><div style='font-size:22px;font-weight:900'>${esc(it.n)}</div><div style='color:${rc[1]};font-weight:800;margin-top:4px'>${rc[0]} ${tn[ty]}</div>`:`<div style='font-size:44px'>500</div><div style='font-weight:800'>coins (you own everything else!)</div>`}</div>${it?`<button class='mb wide' style='margin-top:12px' onclick='custEq("${it.id}")'>Equip it</button>`:''}${bk('menu("play")','Back to games')}`,'play')},900)};
+
+/* ---------- quick match + bots ---------- */
+const BOTA=['Fox','Owl','Wolf','Lynx','Hawk','Otter','Panda','Tiger','Raven','Moose'];
+const botMk=()=>{const av=(CAT.av||[]).filter(i=>i.p<=450);return {id:'bot_'+Math.random().toString(36).slice(2,8),n:'Anonymous '+BOTA[rnd(BOTA.length)]+' '+(100+rnd(900)),av:av.length?av[rnd(av.length)].id:'av_owl',fr:'fr_none',bot:1,t:Date.now()}};
+const BSK={};const bsk=id=>BSK[id]||(BSK[id]=.85+Math.random()*.25);
+let QM=null;
+const qmBar=()=>{let b=document.getElementById('qmbar');if(!QM){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='qmbar';document.body.appendChild(b)}
+ const s=Math.max(0,Math.ceil((QM.wait-(Date.now()-QM.t0))/1000));b.innerHTML=`<span class='sp'></span><span>Finding opponents... ${s}s</span><button onclick='qmCancel()'>Cancel</button>`};
+function qmEnd(){QM=null;clearInterval(window.__qmi);qmBar()}
+window.qmCancel=async function(){const k=QM&&QM.kind;qmEnd();try{if(k=='bank'&&ROOM&&ROOM.host)await roomLeave();else if(k=='cat'&&CT.on&&CT.host)await ctLeave();else if(k=='top'&&TO.on&&TO.host)await toLeave()}catch(e){}};
+async function qmRooms(kind){const d=await onlineInit();const s=await d.collection('rooms').get();
+ return s.docs.map(x=>x.data()).filter(r=>r&&r.code&&r.st=='lobby'&&r.hid!=OID&&Date.now()-(r.t||0)<30000&&(r.n||1)<(r.mx||8)&&(kind=='bank'?(r.vis=='public'&&!r.live):kind=='cat'?(r.vis=='cat'&&r.pub):(r.vis=='top'&&r.pub)))}
+window.qmStart=async function(kind){if(QM)return;
+ if(/^Anonymous /.test(PF.name||'')){askName(()=>qmStart(kind));return}
+ const d=await onlineInit();if(!d)return toast('Online play is not available here');
+ if((kind=='bank'&&ROOM)||(kind=='cat'&&CT.on)||(kind=='top'&&TO.on))return toast('Leave your current room first');
+ toast('Looking for a game...');
+ let rs=[];try{rs=await qmRooms(kind)}catch(e){}
+ rs.sort((a,b)=>(b.n||1)-(a.n||1));
+ if(rs.length){const code=String(rs[0].code).replace(/[^A-Z0-9]/g,'');return ({bank:joinRoom,cat:ctJoin,top:toJoin})[kind](code)}
+ QM={kind,t0:Date.now(),wait:window.QMW||10000,busy:0,last:0};
+ try{
+  if(kind=='bank'){const ov=OVIS;OVIS='public';await createRoom();OVIS=ov;if(!ROOM||!ROOM.host)throw 0;ROOM.pk='__mix';ROOM.mx=8;await d.doc('rooms/'+ROOM.code).set(rpub())}
+  else if(kind=='cat'){CT.mode='solo';CT.pub=1;await ctCreate();if(!CT.code)throw 0}
+  else{TO.pub=1;await toCreate();if(!TO.code)throw 0;const L=TP.list(0);toSetTopic(L[rnd(L.length)].id)}
+ }catch(e){qmEnd();return toast('Could not start a quick match')}
+ QM.t0=Date.now();clearInterval(window.__qmi);window.__qmi=setInterval(qmTick,800);qmBar()};
+const qmIn=()=>{const k=QM.kind;return k=='bank'?(ROOM&&ROOM.host&&ROOM.st=='lobby'):k=='cat'?(CT.on&&CT.host&&CT.M&&CT.M.st=='lobby'):(TO.on&&TO.host&&TO.M&&TO.M.st=='lobby')};
+const qmHum=()=>{const k=QM.kind;return (k=='bank'?RPL:k=='cat'?CT.pl:TO.pl).filter(p=>!isBot(p.id))};
+async function qmTick(){if(!QM)return;if(!qmIn()){qmEnd();return}qmBar();
+ const el=Date.now()-QM.t0;
+ if(!QM.busy&&el-QM.last>3000&&qmHum().length<2){QM.last=el;try{const code=(QM.kind=='bank'?ROOM.code:QM.kind=='cat'?CT.code:TO.code),rs=(await qmRooms(QM.kind)).filter(r=>r.code<code&&(r.n||1)>=1);
+   if(rs.length&&QM&&qmHum().length<2){const k=QM.kind,tgt=String(rs[0].code).replace(/[^A-Z0-9]/g,'');QM.busy=1;if(k=='bank')await roomLeave();else if(k=='cat')await ctLeave();else await toLeave();qmEnd();({bank:joinRoom,cat:ctJoin,top:toJoin})[k](tgt);return}}catch(e){}}
+ if(!QM.busy&&el>=QM.wait){QM.busy=1;try{await qmFill()}catch(e){}qmEnd()}}
+async function qmFill(){const k=QM.kind,hum=qmHum().length,need=k=='bank'?4:3,add=hum<2?Math.max(0,need-hum):0,code=k=='bank'?ROOM.code:k=='cat'?CT.code:TO.code;
+ const bots=Array.from({length:add},botMk);
+ for(const b of bots){const doc=k=='bank'?{n:b.n,av:b.av,fr:b.fr,t:b.t,bot:1}:{n:b.n,av:b.av,fr:b.fr,t:b.t,bot:1,tm:-1,a:null,pick:null,ev:0};try{await OD.doc('rooms/'+code+'/p/'+b.id).set(doc)}catch(e){}}
+ if(k=='bank'){RPL=RPL.concat(bots.map(b=>({id:b.id,n:b.n,av:b.av,fr:b.fr,bot:1})));if(RPL.length>=2)await roomStart()}
+ else if(k=='cat'){CT.pl=CT.pl.concat(bots.map(b=>({id:b.id,n:b.n,av:b.av,fr:b.fr,bot:1,tm:-1,a:null,pick:null,ev:0})));CT.pl.sort((a,b)=>a.id<b.id?-1:1);ctStartGame()}
+ else{TO.pl=TO.pl.concat(bots.map(b=>({id:b.id,n:b.n,av:b.av,fr:b.fr,bot:1,tm:-1,a:null,pick:null})));toStart()}}
+
+/* bot brains (run only on the host's device) */
+let OGB={k:'',at:0,bk:0,v:{}};
+window.ogBots=function(now){const G=OG;if(!G||!ROOM||!ROOM.host)return;
+ if(G.ph=='play'||G.ph=='final'){const p=G.pl[G.cur];if(!p||!isBot(p.id)||p.out||!OGQ)return;const key=G.qn+':'+G.cur;
+  if(OGB.k!=key)OGB={k:key,t0:now,at:now+2500+Math.random()*6500,bk:0,v:OGB.v};
+  if(G.ph=='play'&&!OGB.bk&&(p.bn||0)<2&&G.ch>0&&G.tq>14&&now-OGB.t0>1200){OGB.bk=1;const pr=G.ch>=80?.9:G.ch>=40?.6:G.ch>=20?.2:0;if(Math.random()<pr){ogApply({id:p.id,k:'bank',qn:G.qn});return}}
+  if(now>=OGB.at){OGB.at=1e18;const pc=(G.q&&G.q.d=='h'?.38:.72)*bsk(p.id);let a;if(Math.random()<pc)a={id:p.id,k:'ans',v:first(OGQ.a),qn:G.qn};else a=Math.random()<.2?{id:p.id,k:'pass',qn:G.qn}:{id:p.id,k:'ans',v:['not sure','idk','no idea'][rnd(3)],qn:G.qn};ogApply(a)}}
+ else if(G.ph=='vote'){const al=ogAl();al.forEach(p=>{if(!isBot(p.id)||OGVO[p.id]!=null)return;const k='v'+G.r+p.id;if(!OGB.v[k])OGB.v[k]=now+3000+Math.random()*8000;if(now>=OGB.v[k]){const c=al.filter(x=>x.id!=p.id);if(!c.length)return;const t=Math.random()<.7?c.slice().sort((x,y)=>ogBal(x)-ogBal(y))[0]:c[rnd(c.length)];ogApply({id:p.id,k:'vote',v:t.id})}})}};
+let CTB={};
+function ctBots(){const H=CT.H;if(!H||!CT.host||!CT.pl)return;const pk=ctPicker(),bp=CT.pl.find(x=>x.id==pk.id);if(!bp||!isBot(bp.id))return;const now=Date.now();
+ if(H.ph=='board'){if(CTB.b!=H.qn)CTB={b:H.qn,at:now+2500+Math.random()*3500};if(now>=CTB.at){const t=[];H.cats.forEach((c,ci)=>[5,10,20,40].forEach(v=>{if(!c.t[v].d)t.push([ci,v])}));if(!t.length)return;const w=t.map(x=>({5:3,10:3,20:2.2,40:1.4}[x[1]]));let r=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(r>w[i]&&i<t.length-1){r-=w[i];i++}CTB.at=1e18;ctDoPick(t[i][0],t[i][1])}}
+ else if(H.ph=='q'&&H.sel){if(CTB.q!=H.qn)CTB={q:H.qn,at:now+5000+Math.random()*10000};if(now>=CTB.at){CTB.at=1e18;const pc=({5:.82,10:.66,20:.46,40:.3}[H.sel.v]||.5)*bsk(bp.id);const t=Math.random()<pc?String(H.sel.a):['not sure','no idea','skip'][rnd(3)];bp.a={n:H.qn,t};ctReveal()}}}
+{const f=ctTick;ctTick=function(){try{ctBots()}catch(e){}return f.apply(this,arguments)}}
+let TOB={};
+function toBots(){const H=TO.H;if(!H||!TO.host||H.ph!='turn')return;const bp=TO.pl.find(x=>x.id==H.pk);if(!bp||!isBot(bp.id))return;const now=Date.now();
+ if(TOB.k!=H.tn)TOB={k:H.tn,at:now+4000+Math.random()*9000};
+ if(now>=TOB.at){TOB.at=1e18;const I=TP.info(H.tid),n=I.n;let txt='';if(Math.random()>.18*(2-bsk(bp.id))){const r=Math.floor(n*Math.pow(Math.random(),1.8));for(let g=0;g<n;g++){const i=(r+g)%n;if(!H.taken[i]){txt=TP.row(H.tid,i).n;break}}}toResolve(txt||'no idea')}}
+{const f=toTick;toTick=function(){try{toBots()}catch(e){}return f.apply(this,arguments)}}
+{const f=ogTick;ogTick=function(){try{if(OG&&ROOM&&ROOM.host&&!OGBUSY)ogBots(Date.now())}catch(e){}return f.apply(this,arguments)}}
+}
 
 title();dbInit();gate();
 </script></body></html>
