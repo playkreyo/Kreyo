@@ -2863,7 +2863,7 @@ function uiPlay(){const mm=document.getElementById('mm');if(!mm||mm.querySelecto
  const sh=[...mm.querySelectorAll(':scope>.sh')].find(e=>/^Games$/i.test(e.textContent.trim()));if(sh){sh.classList.add('ui');anchor.after(sh);anchor=sh}
  const g=document.createElement('div');g.className='ggrid';[[bank,'Quiz and bank'],[cats,'Board game'],[top,'Ranked lists'],[tn,'4 to 16 players']].forEach(([c,t])=>{if(!c)return;const s=c.querySelector('.gt2 small');if(s)s.textContent=t;g.appendChild(c)});
  if(tn){const gl=tn.querySelector('.gl');if(gl){gl.removeAttribute('style');gl.innerHTML=TOLOGO()}}
- anchor.after(g);if(soon)soon.remove();if(!mm.querySelector('.bver')){const v=document.createElement('div');v.className='bver';v.style.cssText='text-align:center;font:600 11px system-ui,sans-serif;opacity:.4;margin:14px 0 0';v.textContent='Build 30 Dec 07:00';mm.appendChild(v)}}
+ anchor.after(g);if(soon)soon.remove();if(!mm.querySelector('.bver')){const v=document.createElement('div');v.className='bver';v.style.cssText='text-align:center;font:600 11px system-ui,sans-serif;opacity:.4;margin:14px 0 0';v.textContent='Build 30 Dec 07:40';mm.appendChild(v)}}
 {const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);try{uiPlay()}catch(e){}}}
 
 {const st=document.createElement('style');st.textContent=`
@@ -2885,7 +2885,7 @@ function uiPlay(){const mm=document.getElementById('mm');if(!mm||mm.querySelecto
 @media (prefers-reduced-motion:reduce){#mm{animation:none}.skel{animation:none}}
 `;document.head.appendChild(st)}
 
-{const st=document.createElement('style');st.textContent=`html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}#app{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;box-sizing:border-box}`;document.head.appendChild(st);
+{const st=document.createElement('style');st.textContent=`html:has(#mm),body:has(#mm){height:100%;overflow:hidden;overscroll-behavior:none}body:has(#mm){position:fixed;inset:0;width:100%}#mm::-webkit-scrollbar{display:none}#app:has(#mm){height:100vh;height:100dvh;overflow:hidden;padding-top:0;padding-bottom:0}#mm{scrollbar-width:none;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;box-sizing:border-box;position:relative}`;document.head.appendChild(st);
 for(const [n,c] of [['apple-mobile-web-app-capable','yes'],['mobile-web-app-capable','yes'],['theme-color','#0b0d1f']]){if(!document.querySelector('meta[name="'+n+'"]')){const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m)}}}
 {const _p=mProf;mProf=function(){const r=_p.apply(this,arguments);try{Promise.resolve(r).then(()=>setTimeout(svCard,0))}catch(e){}return r}}
 function svCard(){if(typeof window.kreyoSaveLogin!='function'||MV!='profile')return;const mm=document.getElementById('mm');if(!mm||mm.querySelector('.svc'))return;const i=(window.kreyoSaveInfo&&kreyoSaveInfo())||{};if(!i.ready)return;
