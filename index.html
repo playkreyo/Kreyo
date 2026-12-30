@@ -3565,6 +3565,9 @@ window.mInv=function(){
 {const _mi=menu;menu=function(v){if(v=='inv'){MV=v;clearTimeout(RVT);clearInterval(RMT);mInv();try{menuFx()}catch(e){}return}return _mi.apply(this,arguments)}}
 window.chInv=function(){TN.hold=0;menu('inv')};
 {const st=document.createElement('style');st.textContent=`svg.cx .rays,svg.cx .beam,svg.cx .inl,svg.cx .pt,svg.cx .fl{pointer-events:none}svg.cx.mini .rays,svg.cx.mini .beam,svg.cx.mini .pt{display:none}.ivn{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.14);font-size:11px;letter-spacing:0}#mtabs button{font-size:11px}`;document.head.appendChild(st)}
+
+/* admin header wraps on phones */
+{const st=document.createElement('style');st.textContent=`#admp{overflow-x:hidden}#admp .ah{flex-wrap:wrap;row-gap:8px}#admp .ah b{flex:1 0 100%}#admp .ah button{flex:1 1 auto;padding:9px 10px}#admp .ac{flex-wrap:wrap}#admp .ac input{min-width:0;flex:1 1 140px}#admp .ac select{min-width:0;max-width:100%;flex:1 1 120px}#admp .at{flex-wrap:wrap}#admp .af{flex-wrap:wrap}`;document.head.appendChild(st)}
 </script></body></html>
 
 </body></html>
