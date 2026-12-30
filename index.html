@@ -3418,7 +3418,7 @@ async function wgList(){if(MV!='wager'||!OD)return;const el=document.getElementB
 window.wgCreate=async function(){const d=await onlineInit();if(!d)return toast('Online play is not available here');
  if(/^Anonymous /.test(PF.name||'')){askName(()=>wgCreate());return}if(!PF.name){PF.name='Player';pfSv()}
  if(PF.wg)wgBoot();wgReset();
- const code=gen();ROOM={code,host:1,vis:WGV,hn:PF.name,st:'lobby',n:1,pk:WGGEN,mx:2,kz:1,wg:1,ws:null,kzs:null};
+ const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');ROOM={code,host:1,vis:WGV,hn:PF.name,st:'lobby',n:1,pk:WGGEN,mx:2,kz:1,wg:1,ws:null,kzs:null};
  try{await d.doc('rooms/'+code).set(rpub());await d.doc('rooms/'+code+'/p/'+OID).set(myP())}catch(e){ROOM=null;WG.on=0;return toast('Could not create the match')}
  menu('room')};
 {const _m=menu;menu=function(v){if(v=='wager'){MV=v;clearTimeout(RVT);clearInterval(RMT);mWg();try{menuFx()}catch(e){}return}return _m.apply(this,arguments)}}
