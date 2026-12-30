@@ -51,7 +51,7 @@
   return ready}
  G.__kreyoFb=G.__kreyoFb||{};G.__kreyoFb.email=function(){try{var u=firebase.auth().currentUser;return u&&u.email?String(u.email).toLowerCase():''}catch(e){return ''}};
  try{if(/(^|[#&])owner($|&)/.test(location.hash)){localStorage.setItem('kz_od','1');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
- G.kzOwnerDev=function(){try{return localStorage.getItem('kz_od')==='1'}catch(e){return false}};
+ G.kzOwnerDev=function(){try{if(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))return true;return localStorage.getItem('kz_od')==='1'}catch(e){return false}};
  G.kreyoOwnerLogin=function(){
   if(document.getElementById('kyol'))return;
   var d=document.createElement('div');d.id='kyol';
