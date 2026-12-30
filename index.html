@@ -1,4 +1,5 @@
 <!doctype html><html><head>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0d1f">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -2853,7 +2854,7 @@ function uiPlay(){const mm=document.getElementById('mm');if(!mm||mm.querySelecto
  const sh=[...mm.querySelectorAll(':scope>.sh')].find(e=>/^Games$/i.test(e.textContent.trim()));if(sh){sh.classList.add('ui');anchor.after(sh);anchor=sh}
  const g=document.createElement('div');g.className='ggrid';[[bank,'Quiz and bank'],[cats,'Board game'],[top,'Ranked lists'],[tn,'4 to 16 players']].forEach(([c,t])=>{if(!c)return;const s=c.querySelector('.gt2 small');if(s)s.textContent=t;g.appendChild(c)});
  if(tn){const gl=tn.querySelector('.gl');if(gl){gl.removeAttribute('style');gl.innerHTML=TOLOGO()}}
- anchor.after(g);if(soon)soon.remove()}
+ anchor.after(g);if(soon)soon.remove();if(!mm.querySelector('.bver')){const v=document.createElement('div');v.className='bver';v.style.cssText='text-align:center;font:600 11px system-ui,sans-serif;opacity:.4;margin:14px 0 0';v.textContent='Build 30 Dec 07:00';mm.appendChild(v)}}
 {const _mp=mPlay;mPlay=function(){_mp.apply(this,arguments);try{uiPlay()}catch(e){}}}
 
 {const st=document.createElement('style');st.textContent=`
@@ -2875,6 +2876,8 @@ function uiPlay(){const mm=document.getElementById('mm');if(!mm||mm.querySelecto
 @media (prefers-reduced-motion:reduce){#mm{animation:none}.skel{animation:none}}
 `;document.head.appendChild(st)}
 
+{const st=document.createElement('style');st.textContent=`html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{position:fixed;inset:0;width:100%}#app{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;box-sizing:border-box}`;document.head.appendChild(st);
+for(const [n,c] of [['apple-mobile-web-app-capable','yes'],['mobile-web-app-capable','yes'],['theme-color','#0b0d1f']]){if(!document.querySelector('meta[name="'+n+'"]')){const m=document.createElement('meta');m.name=n;m.content=c;document.head.appendChild(m)}}}
 /* ===== tap sound, haptics, perf css ===== */
 {const st=document.createElement('style');st.id='perf';st.textContent='html,body,button,a,[onclick],.mode,.si,.ks{touch-action:manipulation}\n#mm{animation:mpg2 .13s ease-out!important}@keyframes mpg2{from{opacity:.35}}\n#mm .pn,#mtabs,#mbk,#msnd,#toast,#sheet .sbk,.hostbar,.mbub{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}\n#mtabs{background:rgba(9,11,24,.98)}#mbk,#msnd{background:rgba(9,11,24,.96)}\n#mm .si .avx::before,#mm .mrow .avx::before,#mm .rg .avx::before,#mm .si[style],#mm .bnp{animation:none!important}\nbutton,[onclick],.mode,.si{transition:transform .06s ease-out,filter .06s ease-out,background-color .12s}\nbutton:not(:disabled):active,[onclick]:active,.mode:active,.si:active{transform:scale(.96);filter:brightness(1.18)}';document.head.appendChild(st);let TK=0;document.addEventListener('pointerdown',e=>{try{const t=e.target;if(!t||!t.closest)return;const el=t.closest('button,.mode,[onclick],[data-m],.ks,.si');if(!el||el.disabled||el.id=='gate')return;const n=performance.now();if(n-TK<45)return;TK=n;sfx('k');if(navigator.vibrate&&!SFXOFF&&!MUT)navigator.vibrate(5)}catch(x){}},true)}
 title();dbInit();gate();
