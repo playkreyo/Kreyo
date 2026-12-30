@@ -3378,10 +3378,24 @@ async function wgGo(){const ps=await OD.collection('rooms/'+ROOM.code+'/p').get(
 function wgWatchOn(){clearInterval(WG.wi);WG.miss=0;if(!ROOM||!ROOM.host)return;
  WG.wi=setInterval(async()=>{if(!ROOM||!ROOM.host||!ROOM.wg||KZ.fin){clearInterval(WG.wi);return}
   try{const ps=await OD.collection('rooms/'+ROOM.code+'/p').get();if(ps.docs.length>=2){WG.miss=0;return}if(++WG.miss<3)return;clearInterval(WG.wi);
-   const o=WG.opp||{};KZ.sc=KZ.sc||{};
-   if(!KZ.sc[OID])KZ.sc[OID]={n:PF.name,av:PF.eq.av,fr:PF.eq.fr||'fr_none',bk:0,ct:0,tp:0,k:0};
-   if(!KZ.sc[o.id])KZ.sc[o.id]={n:o.n,av:o.av,fr:o.fr,bk:0,ct:0,tp:0};
-   KZ.sc[o.id].k=1;try{if(CT.on)ctLeave()}catch(e){}try{if(TO.on)toLeave()}catch(e){}await kzFinish()}catch(e){}},3000)}
+   wgOppGone()}catch(e){}},3000)}
+/* ---- presence: a player who vanishes mid-match loses ---- */
+let WGH={seen:{},done:0};
+window.wgOppGone=async function(){if(!ROOM||!ROOM.wg||KZ.fin||WGH.done)return;WGH.done=1;clearInterval(WG.wi);
+ if(ROOM.host){const o=WG.opp||{};KZ.sc=KZ.sc||{};
+  if(!KZ.sc[OID])KZ.sc[OID]={n:PF.name,av:PF.eq.av,fr:PF.eq.fr||'fr_none',bk:0,ct:0,tp:0,k:0};
+  if(o.id&&!KZ.sc[o.id])KZ.sc[o.id]={n:o.n,av:o.av,fr:o.fr,bk:0,ct:0,tp:0};
+  if(o.id)KZ.sc[o.id].k=1;try{await wgDropSub()}catch(e){}await kzFinish()}
+ else{try{wgHostGone()}catch(e){}const code=ROOM.code;try{await wgDropSub()}catch(e){}try{kzPill(0)}catch(e){}
+  KZ.on=0;ROOM=null;WG.on=0;try{OD.doc('rooms/'+code+'/p/'+OID).delete()}catch(e){}wgGoneScreen()}};
+window.wgPresence=async function(){try{
+ if(!OD||!ROOM||!ROOM.wg||!PF.wg||!PF.wg.live||KZ.fin||!KZ.on){WGH.seen={};WGH.done=0;return}
+ OD.doc('rooms/'+ROOM.code+'/p/'+OID).set({hb:Date.now()},{merge:true}).catch(()=>{});
+ const ps=await OD.collection('rooms/'+ROOM.code+'/p').get(),o=ps.docs.find(x=>x.id!=OID);if(!o)return;
+ const hb=(o.data()||{}).hb;if(hb==null)return;const s=WGH.seen;
+ if(s.v!==hb){s.v=hb;s.t=Date.now();return}
+ if(Date.now()-s.t>25000)wgOppGone()}catch(e){}};
+setInterval(()=>wgPresence(),4000);
 /* ---- leaving, crashes ---- */
 window.wgDropSub=async function(){for(const S of [CT,TO]){if(!S||!S.on)continue;clearInterval(S.iv);clearInterval(S.tv);const code=S.code,host=S.host,ps=S.pl||[];S.on=0;S.code='';S.S=null;S.H=null;S.M=null;S.pl=[];S.host=0;try{if(OD&&code){if(host){await Promise.all(ps.map(q=>OD.doc('rooms/'+code+'/p/'+q.id).delete().catch(()=>{})));await OD.doc('rooms/'+code+'/g/s').delete().catch(()=>{});await OD.doc('rooms/'+code).delete()}else await OD.doc('rooms/'+code+'/p/'+OID).delete()}}catch(e){}}};
 window.wgGoneScreen=function(){mwx(`<div class='brand'>${WGLOGO()}</div><div class='sh'>Your opponent left</div>${wgFinalHtml()}<button class='mb wide' style='margin-top:12px' onclick='menu("wager")'>Back to wagers</button><button class='mb2 wide' style='margin-top:8px' onclick='menu("play")'>Back to the menu</button>`,'play')};
