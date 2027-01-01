@@ -2416,7 +2416,7 @@ window.dcOpen=function(){const s=dcState();if(!s||s.s!='w'||s.ch||DC&&DC.opening
 /* ---------- quick match + bots ---------- */
 const BOTA=['Fox','Owl','Wolf','Lynx','Hawk','Otter','Panda','Tiger','Raven','Moose'];
 const botMk=()=>{const av=(CAT.av||[]).filter(i=>i.p<=450);return {id:'bot_'+Math.random().toString(36).slice(2,8),n:'Anonymous '+BOTA[rnd(BOTA.length)]+' '+(100+rnd(900)),av:av.length?av[rnd(av.length)].id:'av_owl',fr:'fr_none',bot:1,t:Date.now()}};
-const BSK={};const bsk=id=>BSK[id]||(BSK[id]=.85+Math.random()*.25);
+window.botMk=botMk;const BSK={};const bsk=id=>BSK[id]||(BSK[id]=.85+Math.random()*.25);
 let QM=null;
 const qmBar=()=>{let b=document.getElementById('qmbar');if(!QM){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='qmbar';document.body.appendChild(b)}
@@ -2544,15 +2544,16 @@ async function kqTick(){if(!KQ)return;if(!ROOM||!ROOM.host||ROOM.st!='lobby'||!R
   if(l.length>=2){ROOM.n=l.length;kqEnd();await roomStart();return}
   if(Date.now()-KQ.last>1200){KQ.last=Date.now();const rs=(await kqRooms()).filter(r=>r.code<ROOM.code);
    if(rs.length&&RPL.length<2){const t=String(rs[0].code).replace(/[^A-Z0-9]/g,'');kqEnd();await roomLeave();joinRoom(t);return}}
+  if(Date.now()-KQ.t0>10000&&RPL.length<2){const b=botMk();await OD.doc('rooms/'+ROOM.code+'/p/'+b.id).set({n:b.n,av:b.av,fr:b.fr,t:b.t,bot:1});RPL=RPL.concat([{id:b.id,n:b.n,av:b.av,fr:b.fr,bot:1}]);ROOM.n=2;kqEnd();await roomStart();return}
   if(Date.now()-KQ.t0>45000){kqEnd();toast('No opponent found. Try again in a moment.');await roomLeave();return}
  }catch(e){}if(KQ)KQ.busy=0}
 /* ---- lobby ---- */
 {const _rh=roomHtml;roomHtml=function(){const r=ROOM;if(!r||!r.kz||r.st!='lobby')return _rh.apply(this,arguments);
  const ps=RPL.slice().sort(rpSort);
- return `${r.kq?`<div class='sh'>Kreyo &middot; ${r.tc?'Tournament match':'Quick match'}, 1 vs 1</div><div class='pn'><div class='note' style='text-align:center'>${ps.length<2?(r.tc?'Waiting for your opponent...':'Looking for an opponent...'):'Opponent found.'}</div></div>`:`<div class='sh'>Kreyo &middot; ${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`}
+ return `<div class='kzl'>${r.kq?`<div class='sh'>Kreyo &middot; ${r.tc?'Tournament match':'Quick match'}, 1 vs 1</div><div class='pn'><div class='note' style='text-align:center'>${ps.length<2?(r.tc?'Waiting for your opponent...':'Looking for an opponent...'):'Opponent found.'}</div></div>`:`<div class='sh'>Kreyo &middot; ${r.vis=='private'?'Private room':'Public room'}</div><div class='pn'><div class='mcode'>${esc(r.code)}</div><div class='note' style='text-align:center'>${r.host?'Share this code with your friends.':esc(String(r.hn||'The host'))+' is hosting.'}</div></div>`}
  <div class='sh'>Players (${ps.length} of ${r.kq?2:4})</div><div class='note' style='margin:0 4px 8px'>BankIt, then Categories, then Top 100. No voting. The winner takes all, plus the BankIt pot.</div><div class='pn'>${ps.map(p=>`<div class='row2'>${avSvg(p.av,40,p.fr)}<div class='t'><b>${esc(p.n||'Player')}</b></div></div>`).join('')||`<div class='note'>Waiting...</div>`}</div>
  ${r.kq?`<div class='note' style='text-align:center'>${ps.length<2?'Waiting for an opponent...':'Starting...'}</div>`:r.host?`<button class='mb wide' onclick='roomStart()' ${ps.length<2?'disabled':''}>${ps.length<2?'Waiting for players...':'Start game'}</button>`:`<div class='note' style='text-align:center'>Waiting for the host to start the game...</div>`}
- <button class='mb2 wide' style='margin-top:12px' onclick='${r.kq?"kzQuickCancel()":r.wg?"wgLeave2()":"roomLeave()"}'>${r.kq?'Cancel':r.wg?wgLbl():r.host?'Close room':'Leave room'}</button><div id='onote' class='onote'>${esc(ONOTE)}</div>`}}
+ <button class='mb2 wide' style='margin-top:12px' onclick='${r.kq?"kzQuickCancel()":r.wg?"wgLeave2()":"roomLeave()"}'>${r.kq?'Cancel':r.wg?wgLbl():r.host?'Close room':'Leave room'}</button><div id='onote' class='onote'>${esc(ONOTE)}</div></div>`}}
 /* ---- game start hook ---- */
 {const f=ogStart0;ogStart0=function(h){if(ROOM&&ROOM.kz)kzOn();return f.apply(this,arguments)}}
 function kzOn(){if(KZ.on&&KZ.code==ROOM.code)return;KZ={on:1,code:ROOM.code,stage:'bank',sc:{},seen:'',q:0,fin:0,paid:0};clearInterval(KZ.iv);clearInterval(KZ.lv);KZ.iv=setInterval(kzPoll,800);KZ.lv=setInterval(kzLoop,700);kzPillUp()}
@@ -4754,6 +4755,21 @@ body.px #mm .trv.tkn{border-color:#FF9F43}
 body.px #mm .trv.tkn .trb{background:#FF9F43;color:#1B1530}
 body.px #mm .trv .trp{font-size:40px;font-weight:900;margin-top:8px;line-height:1;color:#7DF0A0;text-shadow:3px 3px 0 #1B1530}
 body.px #mm .trv.miss .trp,body.px #mm .trv.tkn .trp{color:#FF8A7A}
+
+body.px #mm .kzl>.sh,body.px #mm .kzl>.note,body.px #mm .kzl>div:not(.pn):not(.sh){color:#EDEAFF!important}
+body.px #mm .kzl>.sh{letter-spacing:.14em}
+
+/* ===== readability fixes ===== */
+body.px #mm .sh:not(.pn .sh),body.px #mm .sh2{color:#EDEAFF!important;text-shadow:1px 1px 0 #1B1530}
+body.px #mm .note:not(.pn .note):not(.pn *){color:#DCD8FF!important}
+body.px #mm .pkb small{color:#1B1530!important;opacity:.85}
+body.px #mm .mcode{background:#1B1530;color:#FFC83D!important;display:block;margin:6px auto;padding:8px 14px;border:3px solid #FFC83D;box-shadow:3px 3px 0 #1B1530;width:max-content;max-width:100%;text-indent:0}
+body.px #mm .sr,body.px #mm .chip{background:#1B1530;padding:1px 6px;border-radius:0;box-shadow:0 0 0 2px #1B1530}
+body.px #mm .chip{color:#E3E6F7!important}
+body.px #mm .sr{filter:brightness(1.35) saturate(1.1)}
+body.px #mm .mode small,body.px #mm .mode .mt2 small,body.px #mm .mt2 small{color:#fff!important;text-shadow:-1px -1px 0 #1B1530,1px -1px 0 #1B1530,-1px 1px 0 #1B1530,1px 1px 0 #1B1530,0 2px 0 #1B1530;font-weight:800}
+body.px #mm .stq{text-shadow:-1px -1px 0 #1B1530,1px -1px 0 #1B1530,-1px 1px 0 #1B1530,1px 1px 0 #1B1530,0 2px 0 #1B1530}
+body.px #mm .sr:empty,body.px #mm .chip:empty{display:none}
 `;document.head.appendChild(css);
 document.body.classList.add('px');
 })();
