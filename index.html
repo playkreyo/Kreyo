@@ -2119,7 +2119,7 @@ async function frAdd(){const m=document.getElementById('fmsg'),v=(document.getEl
   const rq={to:u,from:OID,fn:String(PF.name||'Player').slice(0,16),fc:PF.code||'',tn:nm,tc:v,st:'p',t:Date.now()};for(let k=0;k<3;k++){try{await Promise.race([d.doc('frq/'+frId(u,OID)).set(rq),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);break}catch(e){if(k==2)throw e;await new Promise(r=>setTimeout(r,500))}} m.textContent='Sent';document.getElementById('fc').value='';try{FRQ.out.push(Object.assign({id:frId(u,OID)},rq));frSync().catch(()=>{})}catch(e){}}catch(e){m.textContent='Could not look that up. ('+String(e&&(e.code||e.message)||e).slice(0,70)+')'}}
 const frId=(a,b)=>a+'_'+b;
 async function mFr(){const nq=FRQ.in.length;
- const tabs=`<div class='cats'><button class='${FRT=='f'?'on':''}' onclick='frTab("f")'>Friends</button><button class='${FRT=='r'?'on':''}' onclick='frTab("r")'>Requests${nq?' ('+nq+')':''}</button></div>`;
+ const tabs=`<div class='cats frtabs'><button class='${FRT=='f'?'on':''}' onclick='frTab("f")'>Friends</button><button class='${FRT=='r'?'on':''}' onclick='frTab("r")'>Requests${nq?' ('+nq+')':''}</button></div>`;
  if(FRT=='r'){mwx(`${pcard()}${tabs}<div class='sh'>Friend requests</div><div class='pn' id='fl'><div class='note'>Loading...</div></div><div class='sh'>Sent requests</div><div class='pn' id='fo'><div class='note'>Loading...</div></div><div id='fmsg' class='onote'></div>`);
   const d=await onlineInit();if(MV!='friends'||FRT!='r')return;const el=document.getElementById('fl'),eo=document.getElementById('fo');if(!d){el.innerHTML=`<div class='note'>Friends need the online connection, which this view does not have.</div>`;eo.innerHTML='';return}
   await frSync();if(MV!='friends'||FRT!='r')return;
@@ -4734,6 +4734,9 @@ body.px #mm .tq.nw{animation:pxstp2 .4s steps(4) both}
 .pxpl{animation:pxpul 1s steps(2) infinite}
 @keyframes pxpul{50%{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.pxS:before,.pxS .zcf,.pxS .spot,.pxS .pc .zwho .avw.zbig,.pxS .rw .tr i.nw,body.px #mm .cjh:after,body.px #mm .tq.g:after,body.px #mm .cjt,.pxpl{animation:none!important}}
+
+body.px #mm .cats.frtabs{display:flex;gap:10px;background:none!important;box-shadow:none!important;border:0!important;padding:4px 4px 12px!important;margin:4px 0 6px!important;overflow:visible}
+body.px #mm .cats.frtabs button{flex:1;min-width:0;font-size:17px;padding:12px 6px}
 `;document.head.appendChild(css);
 document.body.classList.add('px');
 })();
