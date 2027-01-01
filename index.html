@@ -3775,7 +3775,7 @@ function pxChest(tier,rar){
  /* card DOM */
  const cardEl=ov.querySelector('.pxoc'),cin=ov.querySelector('.pxoci');
  let got=0,fin=0,t0=performance.now(),raf=0,nh=0;
- const finish=()=>{if(fin)return;fin=1;ov.style.transition='opacity .35s';ov.style.opacity=0;cancelAnimationFrame(raf);removeEventListener('resize',sizeUI);setTimeout(()=>ov.remove(),380)};
+ const finish=()=>{if(fin)return;fin=1;window.__pxNoFx=0;ov.style.transition='opacity .35s';ov.style.opacity=0;cancelAnimationFrame(raf);removeEventListener('resize',sizeUI);setTimeout(()=>ov.remove(),380)};
  let landed=0;ov.onclick=()=>{if(landed)finish()};
  const grab=()=>{const rv=document.querySelector('#mm .chrev');if(!rv)return;got=1;const c2=rv.cloneNode(true);c2.removeAttribute('id');cin.innerHTML='';cin.appendChild(c2);c2.querySelectorAll('button').forEach(b=>b.remove());cin.style.transform='none';nh=cin.offsetHeight||200};
  const CW=100,CH=104,CYF=Math.round(H*.46);
@@ -3880,7 +3880,9 @@ function pxChest(tier,rar){
   else cardEl.style.opacity=0}
  const loop=()=>{if(fin)return;const t=(performance.now()-t0)/1000;frame(t);if(t>80)finish();else raf=requestAnimationFrame(loop)};loop()}
 window.pxChest=pxChest;
-{const wrap=n=>{const o=window[n];if(typeof o!='function'||o.__pxw)return;window[n]=function(){const c=document.getElementById('chst'),was=c&&c.classList.contains('sh'),tr=(typeof PF!='undefined'&&PF.tnr)?PF.tnr.tier:'';const r=o.apply(this,arguments);const c2=document.getElementById('chst');if(c2&&c2.classList.contains('sh')&&!was){try{pxChest(null,window.__pxRar)}catch(e){console.error(e)}}return r};window[n].__pxw=1};wrap('tnOpen');wrap('dcOpen')}
+{const wrap=n=>{const o=window[n];if(typeof o!='function'||o.__pxw)return;window[n]=function(){const c=document.getElementById('chst'),was=c&&c.classList.contains('sh'),tr=(typeof PF!='undefined'&&PF.tnr)?PF.tnr.tier:'';window.__pxNoFx=1;let r;try{r=o.apply(this,arguments)}catch(e){window.__pxNoFx=0;throw e}const c2=document.getElementById('chst');if(c2&&c2.classList.contains('sh')&&!was){try{pxChest(null,window.__pxRar)}catch(e){window.__pxNoFx=0;console.error(e)}}else window.__pxNoFx=0;return r};window[n].__pxw=1};wrap('tnOpen');wrap('dcOpen')}
+/* the game's old chest effects sit at the old chest position: mute them while the new opening plays */
+{const _fx=window.cxFx;if(typeof _fx=='function'&&!_fx.__pxw){window.cxFx=function(){if(window.__pxNoFx)return;return _fx.apply(this,arguments)};window.cxFx.__pxw=1}const _sf=window.sfx;if(typeof _sf=='function'&&!_sf.__pxw){window.sfx=function(k){if(window.__pxNoFx&&(k=='k'||k=='w'))return;return _sf.apply(this,arguments)};window.sfx.__pxw=1}}
 /* ---- flow: transitions, weakest link reveal, round stats ---- */
 const ARN=()=>typeof ARON!='undefined'&&!!ARON;
 const TXT=(s,ar,u,o)=>ARN()?`<b class='pxar2' style='font-size:${u*8}px;color:${(o&&o.fill)||'#fff'}'>${ar||s}</b>`:PXT(s,u,o);
