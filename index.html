@@ -3814,8 +3814,9 @@ function pxChest(tier,rar){
   if(op)lev=Math.round(F.lev*Math.max(0,1-ot/.25));
   const cy0=by-lev;
   x.globalAlpha=.4-lev*.008;x.fillStyle='#000';x.beginPath();x.ellipse(CX,BY+3,36-lev*.6,5-lev*.08,0,0,7);x.fill();x.globalAlpha=1;
-  if(lv>=2&&t>T_CH&&t<T_OPEN)SUCK.forEach((p,i)=>{if(i>lv*9)return;const u=((t-T_CH)*(.9+g)+p.s)%1,r=p.r*(1-u),a=p.a+u*5;star(Math.round(CX+r*Math.cos(a)),Math.round(cy0-30+r*.7*Math.sin(a)),u>.6?2:1,['#fff',G,'#FFC42E'][Math.floor(p.c*3)])});
+  if(lv>=2&&t>T_CH&&t<T_OPEN)SUCK.forEach((p,i)=>{if(i>lv*9)return;const u=((t-T_CH)*(.9+g)+p.s)%1,r=p.r*(1-u),a=p.a+u*5;star(Math.round(CX+r*Math.cos(a)),Math.round(cy0-16+r*.7*Math.sin(a)),1,['#fff',G,'#FFC42E'][Math.floor(p.c*3)])});
   let pop=0;for(const p of POPS)if(t>=p[0]&&t<p[1]){const u=(t-p[0])/(p[1]-p[0]);pop=Math.round(p[2]*Math.sin(u*Math.PI*.5)*(u<.5?1:Math.max(0,1-(u-.5)*2)))}
+  const lg=(!op&&lv>=2&&t>T_CH)?Math.round(2+g*4):0,gp=pop+lg;
   const white=F.freeze&&(t>=T_FZ&&t<T_OPEN)&&Math.floor(t*20)%2==0;
   const split=(F.split&&t>T_FZ-.7&&t<T_OPEN)?ease((t-T_FZ+.7)/(T_OPEN-T_FZ+.7))*5:0;
   const bodyRaw=(cx,by2,gap)=>{const x0=cx-34,y0=by2-32;
@@ -3823,14 +3824,14 @@ function pxChest(tier,rar){
    for(const sx of[6,47]){R(x0+sx-1,y0,13,33,INKC);R(x0+sx,y0,11,32,white?'#FFF6BE':D);R(x0+sx,y0,2,32,L);R(x0+sx+4,y0+3,3,3,PAPERC);R(x0+sx+4,by2-8,3,3,PAPERC)}
    R(cx-9,y0+4,19,20,INKC);R(cx-8,y0+5,17,18,PAPERC);R(cx-8,y0+19,17,4,CR2);star(cx,y0+13,3,D);R(cx-1,y0+12,3,3,C);
    if(g>.25&&!op&&lv>=3){const n=Math.round(g*6);for(let i=0;i<n;i++){let px=x0+8+i*10,py=y0+2;for(let j=0;j<6;j++){R(px,py,2,3,'#fff');px+=(j%2?2:-2)+(i%2);py+=4}}}
-   if(op||gap>0){R(x0-2,y0-4,72,7,INKC);R(x0,y0-3,68,5,'#2A1408');const f=Math.floor((op?ot:0)*18)%2;R(x0+2,y0-2,64,3,f?G:L);R(x0+8,y0-2,52,2,'#fff')}};
+   if(op){R(x0-2,y0-4,72,7,INKC);R(x0,y0-3,68,5,'#2A1408');const f=Math.floor(ot*18)%2;R(x0+2,y0-2,64,3,f?G:L);R(x0+8,y0-2,52,2,'#fff')}else if(gap>2){const gv=gap-2,bb=Math.min(gv,3),f=Math.floor(t*18)%2;R(x0-1,y0-gv-1,70,gv+2,INKC);R(x0,y0-gv,68,gv,'#2A1408');R(x0+1,y0-bb,66,bb,f?G:L);R(x0+6,y0-bb,56,1,'#fff')}};
   x.save();x.translate(0,cy0);x.scale(1,sq);x.translate(0,-cy0);
-  if(split<.5)bodyRaw(CX,cy0,pop);else{const s=Math.round(split);R(CX-s,cy0-36,s*2,40,'#fff');x.save();x.beginPath();x.rect(CX-80,cy0-80,80,120);x.clip();bodyRaw(CX-s,cy0,pop);x.restore();x.save();x.beginPath();x.rect(CX,cy0-80,80,120);x.clip();bodyRaw(CX+s,cy0,pop);x.restore()}
+  if(split<.5)bodyRaw(CX,cy0,gp);else{const s=Math.round(split);R(CX-s,cy0-36,s*2,40,'#fff');x.save();x.beginPath();x.rect(CX-80,cy0-80,80,120);x.clip();bodyRaw(CX-s,cy0,gp);x.restore();x.save();x.beginPath();x.rect(CX,cy0-80,80,120);x.clip();bodyRaw(CX+s,cy0,gp);x.restore()}
   x.restore();
   const lidShape=()=>{R(-35,-22,72,24,INKC);R(-34,-21,70,22,C);R(-32,-21,64,3,L);R(-33,-3,66,3,D);for(const sx of[-25,14]){R(sx,-21,9,22,INKC);R(sx+1,-21,7,21,D);R(sx+1,-21,2,21,L)}R(-8,-2,16,4,INKC);R(-6,-1,12,2,PAPERC)};
   if(pop>0){x.globalAlpha=.85;x.fillStyle='#FFF6BE';x.beginPath();x.moveTo(CX-34,cy0-34);x.lineTo(CX+34,cy0-34);x.lineTo(CX+50+pop,cy0-110);x.lineTo(CX-50-pop,cy0-110);x.closePath();x.fill();x.globalAlpha=1;R(CX-34,cy0-35,68,2,'#fff')}
-  if(t>T_CH&&!op&&lv>=2){R(CX-34,cy0-33,68,1+Math.round(g*4),'#FFF6BE');for(let i=-3;i<4;i++)if(Math.floor(t*30+i)%3==0)R(CX+i*10-1,cy0-33-Math.round(g*34),2,Math.round(g*34)+2,'#fff')}
-  if(!op){x.save();x.translate(CX,cy0-32-pop-(split>2?Math.round(split):0));lidShape();x.restore()}
+  if(t>T_CH&&!op&&lv>=2){const sy=cy0-32;x.globalAlpha=.08+.3*g;x.fillStyle=G;x.beginPath();x.moveTo(CX-33,sy);x.lineTo(CX+33,sy);x.lineTo(CX+53+g*50,sy-50-g*90);x.lineTo(CX-53-g*50,sy-50-g*90);x.closePath();x.fill();x.globalAlpha=1;const fk=1+Math.round(g*3);star(CX-37,sy,fk,'#fff');star(CX+37,sy,fk,'#fff')}
+  if(!op){x.save();x.translate(CX,cy0-32-gp-(split>2?Math.round(split):0));lidShape();x.restore()}
   else{const lx=CX+bt*85,ly=cy0-32-bt*300+360*bt*bt*.4;if(ly>-80&&bt<1.8){x.save();x.translate(lx,ly);x.rotate(bt*8);lidShape();x.restore()}}
   if(t>=T_FZ&&t<T_OPEN){const u=(t-T_FZ)/(T_OPEN-T_FZ);x.globalAlpha=u*(F.freeze?.6:.3);R(-M,-M,W+2*M,H+2*M,'#fff');x.globalAlpha=1;R(CX-34,cy0-36,68,3,'#fff')}
   if(op){
